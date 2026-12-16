@@ -1,0 +1,525 @@
+/* ───── Заголовок окна: вкладки + верхние кнопки ───── */
+#titlebar {
+  height: 40px;
+  flex: none;
+  display: flex;
+  align-items: stretch;
+  background: var(--titlebar);
+  padding-left: 8px;
+  padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  -webkit-app-region: drag;
+  position: relative;
+  z-index: 20;
+}
+
+#tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 auto;
+  padding-top: 6px;
+  overflow: hidden;
+}
+
+.tab {
+  -webkit-app-region: no-drag;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 1 210px;
+  min-width: 52px;
+  max-width: 230px;
+  height: 34px;
+  padding: 0 6px 0 11px;
+  border-radius: 9px 9px 0 0;
+  color: var(--text-2);
+  cursor: default;
+  transition: background 0.12s;
+}
+.tab:hover {
+  background: var(--hover);
+}
+.tab.shown {
+  background: color-mix(in srgb, var(--surface) 70%, var(--titlebar));
+  color: var(--text);
+}
+.tab.focused {
+  background: var(--surface);
+  box-shadow: 0 -1px 0 var(--border) inset;
+}
+.tab.focused::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 0;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: var(--tab-color, var(--accent));
+}
+.tab.dragging {
+  opacity: 0.45;
+}
+.tab.drop-before::before,
+.tab.drop-after::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 4px;
+  width: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.tab.drop-before::before {
+  left: -2px;
+}
+.tab.drop-after::before {
+  right: -2px;
+}
+.tab.k-word {
+  --tab-color: var(--k-word);
+}
+.tab.k-excel {
+  --tab-color: var(--k-excel);
+}
+.tab.k-pdf {
+  --tab-color: var(--k-pdf);
+}
+.tab.k-text {
+  --tab-color: var(--k-text);
+}
+.tab.k-vector {
+  --tab-color: var(--k-vector);
+}
+.tab.right .tab-icon {
+  position: relative;
+}
+.tab.right .tab-icon::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid var(--titlebar);
+}
+.tab-icon {
+  color: var(--tab-color, var(--muted));
+  display: flex;
+}
+.tab-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+.tab-dirty {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-2);
+  flex: none;
+}
+.tab-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  flex: none;
+  opacity: 0;
+  cursor: pointer;
+}
+.tab:hover .tab-close,
+.tab.shown .tab-close {
+  opacity: 1;
+}
+.tab-close:hover {
+  background: var(--press);
+  color: var(--text);
+}
+.tab-plus {
+  -webkit-app-region: no-drag;
+  align-self: center;
+  margin-bottom: 3px;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.tab-plus:hover {
+  background: var(--hover);
+}
+
+#titlebar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 6px 0 12px;
+  -webkit-app-region: no-drag;
+}
+
+.top-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  font-size: 13px;
+}
+.top-btn.icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+.top-btn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.mini-switch {
+  width: 26px;
+  height: 15px;
+  border-radius: 10px;
+  background: var(--border-strong);
+  position: relative;
+  transition: background 0.15s;
+}
+.mini-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.hints-btn.on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.hints-btn.on .mini-switch {
+  background: var(--accent);
+}
+.hints-btn.on .mini-switch i {
+  transform: translateX(11px);
+}
+
+/* ───── Рабочая область и панели ───── */
+#workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: var(--surface);
+  position: relative;
+}
+.pane {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--surface);
+}
+#workspace.split .pane:first-child {
+  flex: 0 0 var(--split, 50%);
+}
+.pane-divider {
+  display: none;
+  width: 5px;
+  margin: 0 -2px;
+  flex: none;
+  cursor: col-resize;
+  z-index: 5;
+  position: relative;
+}
+.pane-divider::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border-strong);
+}
+.pane-divider:hover::after {
+  background: var(--accent);
+  width: 3px;
+  left: 1px;
+}
+#workspace.split .pane-divider {
+  display: block;
+}
+.pane:last-child {
+  display: none;
+}
+#workspace.split .pane:last-child {
+  display: block;
+}
+#workspace.split[data-focused='0'] .pane:first-child,
+#workspace.split[data-focused='1'] .pane:last-child {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.doc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.doc > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* ───── Стартовая страница ───── */
+.start {
+  overflow: auto;
+  background: var(--bg);
+  display: flex;
+  justify-content: center;
+}
+.start-inner {
+  width: min(880px, 100%);
+  padding: 56px 32px 40px;
+}
+.start-head h1 {
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.start-head p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+.tiles {
+  margin-top: 28px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  text-align: left;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+}
+.tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+  border-color: var(--tile-color, var(--accent));
+}
+.tile:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.tile-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--tile-color);
+  background: color-mix(in srgb, var(--tile-color) 14%, transparent);
+}
+.tile-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tile-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.tile-desc {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.tile-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: var(--surface-3);
+  color: var(--muted);
+}
+.t-word {
+  --tile-color: var(--k-word);
+}
+.t-excel {
+  --tile-color: var(--k-excel);
+}
+.t-pdf {
+  --tile-color: var(--k-pdf);
+}
+.t-vector {
+  --tile-color: var(--k-vector);
+}
+.start-actions {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.recent {
+  margin-top: 34px;
+}
+.recent h2 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+.recent-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.recent-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+.recent-row:last-child {
+  border-bottom: 0;
+}
+.recent-row:hover {
+  background: var(--hover);
+}
+.recent-row.missing {
+  opacity: 0.5;
+}
+.recent-row.missing .recent-name {
+  text-decoration: line-through;
+}
+.recent-icon.k-word {
+  color: var(--k-word);
+}
+.recent-icon.k-excel {
+  color: var(--k-excel);
+}
+.recent-icon.k-pdf {
+  color: var(--k-pdf);
+}
+.recent-icon.k-text {
+  color: var(--k-text);
+}
+.recent-icon.k-vector {
+  color: var(--k-vector);
+}
+.recent-icon {
+  display: flex;
+}
+.recent-name {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.recent-dir {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+}
+.recent-row .icon-btn {
+  opacity: 0;
+}
+.recent-row:hover .icon-btn {
+  opacity: 1;
+}
+.empty {
+  padding: 22px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+  background: var(--bg);
+}
+.placeholder-icon {
+  opacity: 0.6;
+}
+.placeholder h2 {
+  color: var(--text);
+}
+
+/* ───── Перетаскивание файла ───── */
+#drop-overlay {
+  position: fixed;
+  inset: 40px 0 0 0;
+  z-index: 200;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(3px);
+  pointer-events: none;
+}
+#drop-overlay.on {
+  display: flex;
+}
+.drop-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 72px;
+  border: 2px dashed var(--accent);
+  border-radius: 20px;
+  color: var(--accent);
+  background: var(--surface);
+}
+.drop-box p {
+  color: var(--muted);
+}

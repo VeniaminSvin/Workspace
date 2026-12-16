@@ -1,0 +1,9 @@
+node_modules/
+out/
+release/
+src/renderer/public/pdfjs/
+src/renderer/public/dict/
+tests/fixtures/sample.pdf
+.env
+.env.*
+*.log

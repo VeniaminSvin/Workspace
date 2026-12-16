@@ -1,0 +1,510 @@
+.vec-editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--bg);
+}
+.vec-toolbar {
+  gap: 2px;
+}
+.vec-zoom {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.vec-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.vec-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  overflow: hidden;
+}
+.vec-side.left {
+  width: 224px;
+  border-right: 1px solid var(--border);
+}
+.vec-side.right {
+  width: 252px;
+  border-left: 1px solid var(--border);
+}
+.vec-editor.narrow .vec-side.left {
+  display: none;
+}
+
+/* ───── холст ───── */
+.vec-stage {
+  --vec-accent: #2563eb;
+  --vec-accent-soft: rgba(37, 99, 235, 0.12);
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: #e6e8ed;
+}
+.vec-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+}
+.vec-frame-label {
+  fill: #6b7280;
+  user-select: none;
+  pointer-events: all;
+}
+.vec-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  color: #6b7280;
+  pointer-events: none;
+}
+.vec-empty-icon {
+  color: var(--k-vector);
+  opacity: 0.85;
+  margin-bottom: 6px;
+}
+.vec-empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #374151;
+}
+.vec-empty-text {
+  max-width: 380px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* ───── оверлей выделения ───── */
+.vec-ov * {
+  pointer-events: none;
+}
+.vec-ov [data-h],
+.vec-ov [data-a],
+.vec-ov [data-hi],
+.vec-ov [data-ho] {
+  pointer-events: all;
+}
+.vec-hover {
+  fill: none;
+  stroke: var(--vec-accent);
+  stroke-width: 1.5;
+  opacity: 0.7;
+}
+.vec-sel {
+  fill: none;
+  stroke: var(--vec-accent);
+  stroke-width: 1.5;
+}
+.vec-sel-box {
+  fill: none;
+  stroke: var(--vec-accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.vec-handle {
+  fill: #fff;
+  stroke: var(--vec-accent);
+  stroke-width: 1.5;
+}
+.vec-rot {
+  fill: transparent;
+  stroke: none;
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'><path d='M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/></svg>") 11 11, crosshair;
+}
+.vec-pill rect {
+  fill: var(--vec-accent);
+}
+.vec-pill text {
+  fill: #fff;
+  font: 11px var(--font);
+}
+.vec-guide {
+  stroke: #ff3b7f;
+  stroke-width: 1;
+}
+.vec-marquee {
+  fill: var(--vec-accent-soft);
+  stroke: var(--vec-accent);
+  stroke-width: 1;
+}
+.vec-pen {
+  fill: none;
+  stroke: var(--vec-accent);
+  stroke-width: 1.5;
+}
+.vec-anchor {
+  fill: #fff;
+  stroke: var(--vec-accent);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+.vec-anchor.on {
+  fill: var(--vec-accent);
+}
+.vec-hline {
+  stroke: var(--vec-accent);
+  stroke-width: 1;
+}
+.vec-hdot {
+  fill: #fff;
+  stroke: var(--vec-accent);
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+.vec-text-edit {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 1.5px solid var(--vec-accent);
+  outline-offset: 2px;
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+  transform-origin: 0 0;
+  user-select: text;
+  z-index: 2;
+}
+
+/* ───── слои ───── */
+.vec-layers {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+.vec-panel-title,
+.vec-sec-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.vec-panel-title {
+  padding: 12px 14px 8px;
+}
+.vec-layers-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 6px 8px;
+}
+.vec-layers-empty {
+  padding: 10px 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.vec-layer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding-right: 4px;
+  border-radius: 6px;
+  color: var(--text);
+  cursor: default;
+}
+.vec-layer:hover {
+  background: var(--hover);
+}
+.vec-layer.sel {
+  background: var(--accent-soft);
+}
+.vec-layer.hidden .vec-layer-name,
+.vec-layer.hidden .vec-layer-icon {
+  opacity: 0.45;
+}
+.vec-chev {
+  flex: none;
+  width: 16px;
+  height: 20px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.vec-chev svg {
+  transition: transform 0.12s;
+}
+.vec-chev.open svg {
+  transform: rotate(90deg);
+}
+.vec-chev.none {
+  cursor: default;
+}
+.vec-layer-icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--muted);
+}
+.vec-layer-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.vec-rename {
+  min-width: 0;
+  flex: 1;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+.vec-layer-btn {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.vec-layer-btn.idle {
+  opacity: 0;
+}
+.vec-layer:hover .vec-layer-btn.idle {
+  opacity: 0.8;
+}
+.vec-layer-btn:hover {
+  background: var(--press);
+  color: var(--text);
+}
+.vec-layer.drop-above::before,
+.vec-layer.drop-below::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+.vec-layer.drop-above::before {
+  top: -1px;
+}
+.vec-layer.drop-below::after {
+  bottom: -1px;
+}
+.vec-layer.drop-in {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ───── свойства ───── */
+.vec-props {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.vec-props-body {
+  display: flex;
+  flex-direction: column;
+}
+.vec-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.vec-btn-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.vec-ibtn {
+  flex: none;
+}
+.vec-geom {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.vec-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.vec-grid.single {
+  grid-template-columns: 1fr;
+}
+.vec-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+.vec-field:hover {
+  border-color: var(--border-strong);
+}
+.vec-field:focus-within {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.vec-flabel {
+  flex: none;
+  min-width: 14px;
+}
+.vec-num {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  outline: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: right;
+  user-select: text;
+}
+.vec-num:disabled {
+  opacity: 0.45;
+}
+.vec-unit {
+  flex: none;
+}
+.vec-select {
+  width: 100%;
+  height: 30px;
+  font-size: 13px;
+}
+.vec-field .vec-select {
+  height: 26px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.vec-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.vec-color-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.vec-sw {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.vec-sw.none {
+  background-image: linear-gradient(135deg, transparent 46%, var(--danger) 46%, var(--danger) 54%, transparent 54%) !important;
+}
+.vec-hex {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+.vec-hex:focus {
+  outline: 0;
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.vec-help {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vec-key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.vec-key-row kbd {
+  min-width: 24px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface-2);
+  font: 11.5px var(--font);
+  text-align: center;
+  color: var(--text);
+}
+
+/* ───── экспорт ───── */
+.vec-export {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vec-export-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.vec-export-row label {
+  color: var(--muted);
+  font-size: 13px;
+}
+.vec-export-info {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: right;
+}

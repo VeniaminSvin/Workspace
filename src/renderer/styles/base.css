@@ -1,0 +1,146 @@
+:root {
+  --font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --radius: 8px;
+  --radius-sm: 6px;
+  --k-word: #2b6cdf;
+  --k-excel: #1e8e4e;
+  --k-pdf: #d6453d;
+  --k-text: #6b7280;
+  --k-vector: #8b5cf6;
+  --k-start: #6b7280;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --titlebar: #e9ebef;
+  --surface: #ffffff;
+  --surface-2: #f3f4f7;
+  --surface-3: #e9ebf0;
+  --border: #dcdfe6;
+  --border-strong: #c5cad4;
+  --text: #1f2328;
+  --text-2: #4b5563;
+  --muted: #6b7280;
+  --accent: #2563eb;
+  --accent-hover: #1d4fd0;
+  --accent-soft: rgba(37, 99, 235, 0.12);
+  --accent-contrast: #ffffff;
+  --hover: rgba(15, 23, 42, 0.07);
+  --press: rgba(15, 23, 42, 0.12);
+  --danger: #d1332a;
+  --shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.16);
+  --canvas: #e6e8ed;
+  --scroll: rgba(15, 23, 42, 0.28);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #16171a;
+  --titlebar: #202124;
+  --surface: #1f2024;
+  --surface-2: #26282d;
+  --surface-3: #2f3137;
+  --border: #373a41;
+  --border-strong: #4a4e57;
+  --text: #e8e9ec;
+  --text-2: #c2c6cd;
+  --muted: #959ba6;
+  --accent: #6b9bff;
+  --accent-hover: #86adff;
+  --accent-soft: rgba(107, 155, 255, 0.18);
+  --accent-contrast: #0b1020;
+  --hover: rgba(255, 255, 255, 0.08);
+  --press: rgba(255, 255, 255, 0.14);
+  --danger: #ff6b61;
+  --shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --canvas: #15161a;
+  --scroll: rgba(255, 255, 255, 0.28);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font: 14px/1.45 var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body.resizing {
+  cursor: col-resize;
+}
+body.resizing * {
+  pointer-events: none;
+}
+
+#app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll);
+  border: 3px solid transparent;
+  background-clip: content-box;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+  background-clip: content-box;
+  border: 3px solid transparent;
+}
+::-webkit-scrollbar-corner,
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 12px;
+}
+
+svg {
+  flex: none;
+  display: block;
+}

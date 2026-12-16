@@ -1,0 +1,126 @@
+import { h } from '../core/dom'
+import { icon } from '../core/icons'
+import { bind, t } from '../core/i18n'
+import { getSettings, patchSettings } from '../core/state'
+import { modal, toast } from '../core/modal'
+
+export async function openSettings(): Promise<void> {
+  const s = getSettings()
+  const info = await window.api.appInfo()
+
+  const seg = <T extends string>(
+    value: T,
+    options: { value: T; label: string; labelKey?: string }[],
+    onChange: (v: T) => void
+  ): HTMLElement => {
+    const root = h('div', { class: 'seg' })
+    for (const o of options) {
+      const b = h('button', { class: `seg-btn ${o.value === value ? 'on' : ''}`, onclick: () => {
+        root.querySelectorAll('.seg-btn').forEach((x) => x.classList.remove('on'))
+        b.classList.add('on')
+        onChange(o.value)
+      } }, o.labelKey ? bind(h('span'), o.labelKey) : o.label)
+      root.append(b)
+    }
+    return root
+  }
+
+  const hintsSwitch = h('button', {
+    class: `switch ${s.hints ? 'on' : ''}`,
+    role: 'switch',
+    'aria-checked': String(s.hints),
+    onclick: () => {
+      const on = !getSettings().hints
+      hintsSwitch.classList.toggle('on', on)
+      hintsSwitch.setAttribute('aria-checked', String(on))
+      patchSettings({ hints: on })
+    }
+  })
+
+  const assocMsg = h('div', { class: 'muted small' })
+
+  const body = h(
+    'div',
+    { class: 'settings' },
+    h(
+      'div',
+      { class: 'set-row' },
+      bind(h('div', { class: 'set-label' }), 'settings.language'),
+      seg(
+        s.lang,
+        [
+          { value: 'ru', label: 'Русский' },
+          { value: 'en', label: 'English' }
+        ],
+        (v) => patchSettings({ lang: v })
+      )
+    ),
+    h(
+      'div',
+      { class: 'set-row' },
+      bind(h('div', { class: 'set-label' }), 'settings.theme'),
+      seg(
+        s.theme,
+        [
+          { value: 'light', label: '', labelKey: 'settings.themeLight' },
+          { value: 'dark', label: '', labelKey: 'settings.themeDark' },
+          { value: 'system', label: '', labelKey: 'settings.themeSystem' }
+        ],
+        (v) => patchSettings({ theme: v })
+      )
+    ),
+    h(
+      'div',
+      { class: 'set-row' },
+      h('div', null, bind(h('div', { class: 'set-label' }), 'settings.hints'), bind(h('div', { class: 'muted small' }), 'settings.hintsDesc')),
+      hintsSwitch
+    ),
+    h(
+      'div',
+      { class: 'set-block' },
+      bind(h('div', { class: 'set-label' }), 'settings.assoc'),
+      bind(h('div', { class: 'muted small' }), 'settings.assocDesc'),
+      h(
+        'div',
+        { class: 'set-actions' },
+        h(
+          'button',
+          {
+            class: 'btn primary',
+            onclick: async () => {
+              const r = await window.api.registerAssociations()
+              assocMsg.textContent = r.ok ? t('settings.assocDone') : t('settings.assocDev')
+            }
+          },
+          bind(h('span'), 'settings.assocRegister')
+        ),
+        h(
+          'button',
+          {
+            class: 'btn',
+            onclick: async () => {
+              await window.api.unregisterAssociations()
+              assocMsg.textContent = ''
+              toast(t('settings.assocRemoved'))
+            }
+          },
+          bind(h('span'), 'settings.assocRemove')
+        )
+      ),
+      assocMsg
+    ),
+    h(
+      'div',
+      { class: 'set-block about' },
+      h('span', { html: icon('info', 16) }),
+      h('span', null, `Workspace · `, bind(h('span'), 'settings.version', 'text', { v: info.version }))
+    )
+  )
+
+  modal({
+    title: t('settings.title'),
+    body,
+    width: 520,
+    buttons: [{ key: 'ok', label: t('common.close'), primary: true }]
+  })
+}
