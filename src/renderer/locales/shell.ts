@@ -84,7 +84,7 @@ defineDict(
     'settings.hintsDesc': 'Показывать пояснения при наведении на кнопки',
     'settings.assoc': 'Файлы Windows',
     'settings.assocDesc':
-      'Добавляет Workspace в список «Открыть с помощью» для .docx, .xlsx, .pdf, .csv, .txt, .md, .svg и открывает системные настройки приложений по умолчанию — Windows просит подтвердить выбор самого пользователя.',
+      'Добавляет Workspace в список «Открыть с помощью» для .docx, .xlsx, .xls, .pdf, .csv, .txt, .md, .svg и открывает системные настройки приложений по умолчанию — Windows просит подтвердить выбор самого пользователя.',
     'settings.assocRegister': 'Назначить для файлов…',
     'settings.assocRemove': 'Убрать привязку',
     'settings.assocDone': 'Готово. В открывшихся настройках Windows выберите Workspace для нужных типов файлов.',
@@ -184,7 +184,7 @@ defineDict(
     'settings.hintsDesc': 'Show explanations when hovering buttons',
     'settings.assoc': 'Windows files',
     'settings.assocDesc':
-      'Adds Workspace to the "Open with" list for .docx, .xlsx, .pdf, .csv, .txt, .md, .svg and opens the system default apps settings — Windows requires the user to confirm the choice.',
+      'Adds Workspace to the "Open with" list for .docx, .xlsx, .xls, .pdf, .csv, .txt, .md, .svg and opens the system default apps settings — Windows requires the user to confirm the choice.',
     'settings.assocRegister': 'Set as default…',
     'settings.assocRemove': 'Remove association',
     'settings.assocDone': 'Done. In the Windows settings that just opened, pick Workspace for the file types you want.',

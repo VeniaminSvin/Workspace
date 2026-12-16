@@ -60,13 +60,14 @@ internal static class Associations
             new Entry(caps, "ApplicationDescription", "Word, Excel, PDF")
         };
         var classes = new List<string>();
-        foreach (var ext in new[] { "pdf", "docx", "xlsx", "csv", "txt", "md", "svg" })
+        foreach (var ext in new[] { "pdf", "docx", "xlsx", "xls", "csv", "txt", "md", "svg" })
         {
             var prog = id + "." + ext;
             var key = @"Software\Classes\" + prog;
             classes.Add(key);
-            var icon = ext == "pdf" || ext == "docx" || ext == "xlsx"
-                ? Path.Combine(Path.GetDirectoryName(exe), "resources", ext + ".ico") : exe;
+            var iconExt = ext == "xls" ? "xlsx" : ext;
+            var icon = iconExt == "pdf" || iconExt == "docx" || iconExt == "xlsx"
+                ? Path.Combine(Path.GetDirectoryName(exe), "resources", iconExt + ".ico") : exe;
             entries.Add(new Entry(key + @"\shell\open\command", "", "\"" + exe + "\" \"%1\""));
             entries.Add(new Entry(key, "", "Workspace " + ext.ToUpperInvariant()));
             entries.Add(new Entry(key + @"\DefaultIcon", "", "\"" + icon + "\",0"));

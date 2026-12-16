@@ -29,6 +29,10 @@ internal static class AssociationTests
                 Require(id != second, "Two copies must not share an ID");
                 Associations.Apply(root, app, true);
                 var branch = @"Software\" + id;
+                using (var key = root.OpenSubKey(branch + @"\Capabilities\FileAssociations"))
+                    Require((string)key.GetValue(".xls") == id + ".xls", "Legacy Excel is not registered");
+                using (var key = root.OpenSubKey(@"Software\Classes\" + id + @".xls\DefaultIcon"))
+                    Require((string)key.GetValue("") == "\"C:\\Installed\\resources\\xlsx.ico\",0", "Wrong XLS icon");
                 var doc = @"Software\Classes\" + id + ".docx";
                 var command = doc + @"\shell\open\command";
                 using (var key = root.OpenSubKey(command, true))
@@ -51,6 +55,7 @@ internal static class AssociationTests
                 Associations.Apply(root, app, false);
                 Require(root.OpenSubKey(branch) == null, "Capabilities not cleaned");
                 Require(root.OpenSubKey(command) == null, "Command not cleaned");
+                Require(root.OpenSubKey(@"Software\Classes\" + id + ".xls") == null, "XLS class not cleaned");
                 using (var key = root.OpenSubKey(doc))
                     Require((string)key.GetValue("Unrelated") == "keep", "Removed unrelated data");
                 using (var key = root.OpenSubKey(@"Software\Classes\.docx\OpenWithProgids"))

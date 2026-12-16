@@ -296,6 +296,9 @@ defineDict(
     'xl.stat.min': 'Мин',
     'xl.stat.max': 'Макс',
 
+    'xl.xlsImport': 'Импорт из XLS. Макросы и часть оформления могут не перенестись. Сохраните изменения в новой книге XLSX.',
+    'xl.xlsReadOnly': 'Запись в XLS не поддерживается. Выберите XLSX или CSV.',
+    'xl.invalidXls': 'Не удалось распознать книгу XLS. Проверьте формат файла.',
     'xl.warn.text': 'Часть возможностей файла пока не поддерживается и будет потеряна при сохранении: {items}.',
     'xl.warn.images': 'изображения',
     'xl.warn.validation': 'проверка данных',
@@ -596,6 +599,9 @@ defineDict(
     'xl.stat.min': 'Min',
     'xl.stat.max': 'Max',
 
+    'xl.xlsImport': 'Imported from XLS. Macros and some formatting may be lost. Save changes in a new XLSX workbook.',
+    'xl.xlsReadOnly': 'Saving to XLS is not supported. Choose XLSX or CSV.',
+    'xl.invalidXls': 'Could not recognize an XLS workbook. Check the file format.',
     'xl.warn.text': 'Some features of this file are not supported yet and will be lost when you save: {items}.',
     'xl.warn.images': 'images',
     'xl.warn.validation': 'data validation',

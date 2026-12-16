@@ -1,7 +1,7 @@
 {
   "name": "workspace-office",
   "productName": "Workspace",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "GPL-3.0-only",
   "description": "Workspace: Word, Excel and PDF in one tabbed window",
   "main": "out/main/index.js",
@@ -52,6 +52,7 @@
     "nspell": "^2.1.5",
     "numfmt": "^4.1.5",
     "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

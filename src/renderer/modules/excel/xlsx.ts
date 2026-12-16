@@ -1,4 +1,5 @@
 import ExcelJS from 'exceljs'
+import { t } from '../../core/i18n'
 import {
   Workbook,
   parseDelimited,
@@ -242,6 +243,34 @@ function cellRaw(cell: ExcelJS.Cell): { raw: Raw; date: boolean } | null {
     default:
       return null
   }
+}
+
+export function decodeTableText(bytes: Uint8Array): string {
+  const encoding = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : 'utf-8'
+  const text = new TextDecoder(encoding).decode(bytes)
+  return text.includes('\uFFFD') ? new TextDecoder('windows-1251').decode(bytes) : text
+}
+
+export async function importXls(bytes: Uint8Array, locale: string): Promise<ImportResult> {
+  // SheetJS also accepts arbitrary text as CSV. Only pass it BIFF or spreadsheet markup.
+  const compound = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].every((byte, i) => bytes[i] === byte)
+  const biff = bytes[0] === 0x09 && [0x00, 0x02, 0x04, 0x08].includes(bytes[1])
+  const { read, write, set_cptable } = await import('xlsx')
+  const options = { cellNF: true, cellStyles: true, cellHTML: false }
+  let book
+  if (compound || biff) {
+    set_cptable(await import('xlsx/dist/cpexcel'))
+    book = read(bytes, { ...options, type: 'array' })
+  } else {
+    const text = decodeTableText(bytes)
+    if (!/^\s*</.test(text) || !/<(?:\w+:)?(?:table|workbook)\b/i.test(text)) {
+      throw new Error(t('xl.invalidXls'))
+    }
+    book = read(text, { ...options, type: 'string' })
+  }
+  if (!book.SheetNames.length) throw new Error(t('xl.invalidXls'))
+  const converted = new Uint8Array(write(book, { type: 'array', bookType: 'xlsx' }))
+  return importXlsx(converted, locale)
 }
 
 export async function importXlsx(bytes: Uint8Array, locale: string): Promise<ImportResult> {

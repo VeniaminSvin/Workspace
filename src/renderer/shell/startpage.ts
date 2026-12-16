@@ -1,6 +1,6 @@
 import type { Editor } from '../core/editor'
-import type { DocKind } from '../../shared/types'
-import { baseName, dirName, h, clear } from '../core/dom'
+import { EXT_KIND, type DocKind } from '../../shared/types'
+import { baseName, dirName, extOf, h, clear } from '../core/dom'
 import { icon, type IconName } from '../core/icons'
 import { bind, onLangChange } from '../core/i18n'
 import { getSettings } from '../core/state'
@@ -92,8 +92,7 @@ export class StartPage implements Editor {
       return
     }
     for (const p of recent.slice(0, 12)) {
-      const ext = p.split('.').pop()?.toLowerCase() ?? ''
-      const ic: IconName = ext === 'pdf' ? 'pdf' : ext === 'docx' ? 'word' : ext === 'xlsx' || ext === 'csv' ? 'excel' : ext === 'svg' ? 'vector' : 'text'
+      const ic = EXT_KIND[extOf(p)] ?? 'text'
       const row = h(
         'div',
         { class: 'recent-row', onclick: () => this.actions.openPath(p), title: p },

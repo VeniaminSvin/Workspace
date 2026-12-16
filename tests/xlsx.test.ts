@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import JSZip from 'jszip'
 import { SaxesParser } from 'saxes'
+import { utils, write } from 'xlsx'
 import { Workbook } from '../src/renderer/modules/excel/engine'
-import { exportCsv, exportXlsx, importCsv, importXlsx } from '../src/renderer/modules/excel/xlsx'
+import { exportCsv, exportXlsx, importCsv, importXls, importXlsx } from '../src/renderer/modules/excel/xlsx'
 import { parseInput, shiftFormula, normalizeFormula } from '../src/renderer/modules/excel/model'
 
 const text = (wb: Workbook, r: number, c: number): string => wb.display(wb.sheets[0], r, c).t
@@ -100,6 +101,34 @@ describe('workbook engine', () => {
 })
 
 describe('file formats', () => {
+  it('imports binary XLS sheets, Cyrillic, merges and numbers and saves an editable XLSX copy', async () => {
+    const book = utils.book_new()
+    const sheet = utils.aoa_to_sheet([['Заказ'], ['Чай', 123.45], ['0012', true]])
+    sheet['!merges'] = [utils.decode_range('A1:B1')]
+    utils.book_append_sheet(book, sheet, 'Заказы')
+    utils.book_append_sheet(book, utils.aoa_to_sheet([['Второй лист']]), 'Итоги')
+    const bytes = new Uint8Array(write(book, { type: 'array', bookType: 'biff8' }))
+    const { wb } = await importXls(bytes, 'ru-RU')
+    expect(wb.sheets.map((s) => s.name)).toEqual(['Заказы', 'Итоги'])
+    expect(wb.sheets[0].merges).toEqual([{ r1: 0, c1: 0, r2: 0, c2: 1 }])
+    expect(text(wb, 1, 0)).toBe('Чай')
+    expect(text(wb, 2, 0)).toBe('0012')
+    expect(wb.value(wb.sheets[0], 1, 1)).toBe(123.45)
+    expect(wb.value(wb.sheets[0], 2, 1)).toBe(true)
+    wb.setInput(wb.sheets[0], 1, 1, '456')
+    const copy = (await importXlsx(await exportXlsx(wb), 'ru-RU')).wb
+    expect(copy.value(copy.sheets[0], 1, 1)).toBe(456)
+    expect(copy.value(copy.sheets[1], 0, 0)).toBe('Второй лист')
+  })
+
+  it('handles HTML tables exported as XLS but does not interpret damaged XLS as CSV', async () => {
+    const html = '<table><tr><td>Кофе</td><td>45</td></tr></table>'
+    const { wb } = await importXls(new TextEncoder().encode(html), 'ru-RU')
+    expect(text(wb, 0, 0)).toBe('Кофе')
+    expect(wb.value(wb.sheets[0], 0, 1)).toBe(45)
+    await expect(importXls(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0]), 'ru-RU')).rejects.toThrow()
+  })
+
   it('round-trips xlsx with styles, merges, widths and formulas', async () => {
     const wb = new Workbook('ru-RU')
     const s = wb.sheets[0]

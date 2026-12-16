@@ -43,6 +43,7 @@ export interface FileFilter {
 export const EXT_KIND: Record<string, DocKind> = {
   docx: 'word',
   xlsx: 'excel',
+  xls: 'excel',
   csv: 'excel',
   pdf: 'pdf',
   txt: 'text',

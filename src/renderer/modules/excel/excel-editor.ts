@@ -14,7 +14,7 @@ import { Workbook, type CfRule, type ChartDef, type SheetMeta } from './engine'
 import { Grid, type HeaderTarget } from './grid'
 import { XRibbon } from './ribbon'
 import { ChartLayer } from './charts'
-import { exportCsv, exportXlsx, importCsv, importXlsx } from './xlsx'
+import { decodeTableText, exportCsv, exportXlsx, importCsv, importXls, importXlsx } from './xlsx'
 import { applyFilter, clearFilters, dataRegion, filterPopup, toggleFilter } from './filter'
 import { askNumber, askText, chartDialog, cfDialog, colLabel, functionDialog, sortDialog } from './dialogs'
 import { buildPrintHtml } from './print'
@@ -35,12 +35,6 @@ const thick: Border = { s: 'thick', c: '#000000' }
 const double: Border = { s: 'double', c: '#000000' }
 
 const locale = (): string => (getLang() === 'ru' ? 'ru-RU' : 'en-US')
-
-function decode(data: Uint8Array): string {
-  let text = new TextDecoder('utf-8').decode(data)
-  if (text.includes('\uFFFD')) text = new TextDecoder('windows-1251').decode(data)
-  return text
-}
 
 let fnNames: { en: string[]; ru: string[] } | null = null
 function functionNames(): { en: string[]; ru: string[] } {
@@ -206,15 +200,17 @@ export class ExcelEditor implements Editor {
     let warnings: string[] = []
     const ext = ctx.path ? extOf(ctx.path) : ''
     const isZip = !!data && data.length > 3 && data[0] === 0x50 && data[1] === 0x4b
-    if (!data || !data.length) wb = new Workbook(locale())
-    else if (!isZip && (ext === 'csv' || ext === 'tsv' || ext === 'txt' || !ctx.fromRecovery)) wb = importCsv(decode(data), locale())
+    if (!data || (!data.length && ext !== 'xls')) wb = new Workbook(locale())
+    else if (ext !== 'xls' && !isZip && (ext === 'csv' || ext === 'tsv' || ext === 'txt' || !ctx.fromRecovery)) wb = importCsv(decodeTableText(data), locale())
     else {
-      const res = await importXlsx(data, locale())
+      // Recovery snapshots are XLSX even when the source is a legacy workbook.
+      const importer = ext === 'xls' && !isZip && !ctx.fromRecovery ? importXls : importXlsx
+      const res = await importer(data, locale())
       wb = res.wb
       warnings = res.warnings
     }
     this.mount(wb)
-    this.showWarnings(warnings)
+    this.showWarnings(warnings, ext === 'xls')
     this.loading = false
   }
 
@@ -270,18 +266,20 @@ export class ExcelEditor implements Editor {
     requestAnimationFrame(() => this.grid.invalidate())
   }
 
-  private showWarnings(keys: string[]): void {
-    if (!keys.length) {
+  private showWarnings(keys: string[], legacy: boolean): void {
+    if (!keys.length && !legacy) {
       this.notice.hidden = true
       return
     }
     const names = keys.map((k) => t(`xl.warn.${k}`)).join(', ')
-    this.notice.replaceChildren(h('span', { html: icon('alert', 16), style: 'display:flex;color:var(--k-pdf)' }), h('span', { class: 'grow' }, t('xl.warn.text', { items: names })), h('button', { class: 'btn', onclick: () => (this.notice.hidden = true) }, t('common.ok')))
+    const message = [legacy && t('xl.xlsImport'), names && t('xl.warn.text', { items: names })].filter(Boolean).join(' ')
+    this.notice.replaceChildren(h('span', { html: icon('alert', 16), style: 'display:flex;color:var(--k-pdf)' }), h('span', { class: 'grow' }, message), h('button', { class: 'btn', onclick: () => (this.notice.hidden = true) }, t('common.ok')))
     this.notice.hidden = false
   }
 
   async serialize(path?: string | null): Promise<Uint8Array | string> {
     const ext = path ? extOf(path) : ''
+    if (ext === 'xls') throw new Error(t('xl.xlsReadOnly'))
     if (ext === 'csv' || ext === 'tsv') return exportCsv(this.wb, this.m)
     return exportXlsx(this.wb)
   }

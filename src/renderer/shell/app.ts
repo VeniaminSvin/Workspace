@@ -376,9 +376,9 @@ export class App {
 
   async openDialog(only?: 'pdf'): Promise<void> {
     const all = [
-      { name: t('dlg.filterAll'), extensions: ['docx', 'xlsx', 'csv', 'pdf', 'txt', 'md', 'svg'] },
+      { name: t('dlg.filterAll'), extensions: SUPPORTED_EXTS },
       { name: 'Word', extensions: ['docx'] },
-      { name: 'Excel / CSV', extensions: ['xlsx', 'csv'] },
+      { name: 'Excel / CSV', extensions: ['xlsx', 'xls', 'csv'] },
       { name: 'PDF', extensions: ['pdf'] },
       { name: t('dlg.filterText'), extensions: ['txt', 'md'] },
       { name: 'SVG', extensions: ['svg'] }
@@ -412,8 +412,9 @@ export class App {
     if (!doc || doc.kind === 'start' || doc.busy) return false
     const editor = doc.editor
     let path = doc.path
-    if (!path || saveAs) {
-      const base = doc.path ? baseName(doc.path) : `${doc.displayTitle}.${editor.defaultExt}`
+    const convertedPath = doc.kind === 'excel' && path && extOf(path) === 'xls' ? path.replace(/\.xls$/i, '.xlsx') : null
+    if (!path || saveAs || convertedPath) {
+      const base = convertedPath ?? (path ? baseName(path) : `${doc.displayTitle}.${editor.defaultExt}`)
       const chosen = await window.api.saveDialog({ defaultPath: base, filters: editor.saveFilters() })
       if (!chosen) return false
       path = chosen
