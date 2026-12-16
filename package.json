@@ -1,7 +1,7 @@
 {
   "name": "workspace-office",
   "productName": "Workspace",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "GPL-3.0-only",
   "description": "Workspace: Word, Excel and PDF in one tabbed window",
   "main": "out/main/index.js",
@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "icon": "node scripts/make-icon.mjs",
-    "package": "npm run build && node scripts/package.mjs"
+    "package": "npm run build && node scripts/package.mjs",
+    "dist": "npm run build && node scripts/package.mjs --dist"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
@@ -22,6 +23,7 @@
     "@types/node": "^26.6.12",
     "electron": "^45.7.0",
     "electron-vite": "^6.0.0",
+    "innosetup": "6.4.1",
     "jsdom": "^31.3.0",
     "png-to-ico": "^3.0.2",
     "sharp": "^0.35.6",

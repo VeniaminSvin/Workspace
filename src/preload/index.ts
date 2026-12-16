@@ -35,10 +35,10 @@ const api = {
   readRecovery: (id: string): Promise<Uint8Array | null> => ipcRenderer.invoke('recovery:read', id),
   deleteRecovery: (id: string): Promise<void> => ipcRenderer.invoke('recovery:delete', id),
 
-  appInfo: (): Promise<{ version: string; packaged: boolean; platform: string }> => ipcRenderer.invoke('app:info'),
+  appInfo: (): Promise<{ version: string; packaged: boolean; portable: boolean; platform: string }> => ipcRenderer.invoke('app:info'),
   initialFiles: (): Promise<string[]> => ipcRenderer.invoke('app:initial-files'),
   confirmClose: (): void => ipcRenderer.send('app:confirm-close'),
-  registerAssociations: (): Promise<{ ok: boolean; reason?: string }> => ipcRenderer.invoke('assoc:register'),
+  registerAssociations: (): Promise<void> => ipcRenderer.invoke('assoc:register'),
   unregisterAssociations: (): Promise<void> => ipcRenderer.invoke('assoc:unregister'),
   printToPdf: (html: string, opts?: Record<string, unknown>): Promise<Uint8Array> =>
     ipcRenderer.invoke('print:pdf', html, opts ?? {}),

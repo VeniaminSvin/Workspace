@@ -90,6 +90,9 @@ defineDict(
     'settings.assocDone': 'Готово. В открывшихся настройках Windows выберите Workspace для нужных типов файлов.',
     'settings.assocDev': 'Привязка доступна только в собранной версии приложения.',
     'settings.assocRemoved': 'Привязка удалена',
+    'settings.assocPortable': 'Переносная версия: перед удалением или переносом папки нажмите «Убрать привязку», иначе записи останутся в реестре Windows.',
+    'settings.assocRegisterFailed': 'Не удалось завершить регистрацию. Проверьте привязки в параметрах Windows и повторите попытку.',
+    'settings.assocRemoveFailed': 'Не удалось удалить все привязки. Записи могли измениться или быть недоступны. Не удаляйте папку до проверки.',
     'settings.about': 'О программе',
     'settings.version': 'Версия {v}',
 
@@ -187,6 +190,9 @@ defineDict(
     'settings.assocDone': 'Done. In the Windows settings that just opened, pick Workspace for the file types you want.',
     'settings.assocDev': 'Associations are only available in the built app.',
     'settings.assocRemoved': 'Association removed',
+    'settings.assocPortable': 'Portable version: click “Remove association” before moving or deleting the folder. Otherwise, entries will remain in the Windows registry.',
+    'settings.assocRegisterFailed': 'Registration did not finish. Check the default apps in Windows Settings and try again.',
+    'settings.assocRemoveFailed': 'Some associations could not be removed. Entries may have changed or be inaccessible. Check before deleting the folder.',
     'settings.about': 'About',
     'settings.version': 'Version {v}',
 

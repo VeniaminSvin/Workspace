@@ -1,5 +1,6 @@
 import { app, BrowserWindow, clipboard, ClipboardItem, dialog, ipcMain, net, protocol, shell, nativeTheme } from 'electron'
 import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { promises as fs } from 'node:fs'
 import { extname, join, normalize, basename } from 'node:path'
@@ -7,7 +8,6 @@ import { pathToFileURL } from 'node:url'
 import { SUPPORTED_EXTS, type FileFilter, type Settings } from '../shared/types'
 
 const isDev = !app.isPackaged && !!process.env['ELECTRON_RENDERER_URL']
-const APP_ID = 'Workspace'
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -177,58 +177,13 @@ function addRecent(path: string): void {
   saveSettingsSoon()
 }
 
-function reg(args: string[]): Promise<void> {
-  return new Promise((resolve) => {
-    execFile('reg', args, { windowsHide: true }, () => resolve())
-  })
-}
-
-const ASSOC: { ext: string; prog: string; label: string }[] = [
-  { ext: '.pdf', prog: 'Workspace.Pdf', label: 'PDF' },
-  { ext: '.docx', prog: 'Workspace.Word', label: 'Word' },
-  { ext: '.xlsx', prog: 'Workspace.Excel', label: 'Excel' },
-  { ext: '.csv', prog: 'Workspace.Csv', label: 'CSV' },
-  { ext: '.txt', prog: 'Workspace.Text', label: 'Text' },
-  { ext: '.md', prog: 'Workspace.Markdown', label: 'Markdown' },
-  { ext: '.svg', prog: 'Workspace.Vector', label: 'SVG' }
-]
-
-async function registerAssociations(): Promise<{ ok: boolean; reason?: string }> {
-  if (!app.isPackaged) return { ok: false, reason: 'dev' }
-  const exe = process.execPath
-  const cmd = `"${exe}" "%1"`
-  const base = 'HKCU\\Software\\Classes'
-  await reg(['add', `HKCU\\Software\\${APP_ID}\\Capabilities`, '/v', 'ApplicationName', '/d', 'Workspace', '/f'])
-  await reg([
-    'add',
-    `HKCU\\Software\\${APP_ID}\\Capabilities`,
-    '/v',
-    'ApplicationDescription',
-    '/d',
-    'Word, Excel, PDF',
-    '/f'
-  ])
-  await reg(['add', 'HKCU\\Software\\RegisteredApplications', '/v', APP_ID, '/d', `Software\\${APP_ID}\\Capabilities`, '/f'])
-  for (const a of ASSOC) {
-    const prog = `${base}\\${a.prog}`
-    await reg(['add', prog, '/ve', '/d', `Workspace ${a.label}`, '/f'])
-    await reg(['add', `${prog}\\DefaultIcon`, '/ve', '/d', `"${exe}",0`, '/f'])
-    await reg(['add', `${prog}\\shell\\open\\command`, '/ve', '/d', cmd, '/f'])
-    await reg(['add', `${base}\\${a.ext}\\OpenWithProgids`, '/v', a.prog, '/t', 'REG_NONE', '/f'])
-    await reg(['add', `HKCU\\Software\\${APP_ID}\\Capabilities\\FileAssociations`, '/v', a.ext, '/d', a.prog, '/f'])
+async function changeAssociations(action: 'register' | 'remove'): Promise<void> {
+  if (!app.isPackaged || process.platform !== 'win32') throw new Error('Windows build required')
+  const helper = join(process.resourcesPath, 'WorkspaceAssociations.exe')
+  const { stdout } = await promisify(execFile)(helper, [action], { windowsHide: true })
+  if (action === 'register') {
+    await shell.openExternal(`ms-settings:defaultapps?registeredAppUser=${encodeURIComponent(stdout.trim())}`)
   }
-  shell.openExternal(`ms-settings:defaultapps?registeredAppUser=${APP_ID}`).catch(() => undefined)
-  return { ok: true }
-}
-
-async function unregisterAssociations(): Promise<void> {
-  const base = 'HKCU\\Software\\Classes'
-  for (const a of ASSOC) {
-    await reg(['delete', `${base}\\${a.prog}`, '/f'])
-    await reg(['delete', `${base}\\${a.ext}\\OpenWithProgids`, '/v', a.prog, '/f'])
-  }
-  await reg(['delete', `HKCU\\Software\\${APP_ID}`, '/f'])
-  await reg(['delete', 'HKCU\\Software\\RegisteredApplications', '/v', APP_ID, '/f'])
 }
 
 function setupIpc(): void {
@@ -322,6 +277,7 @@ function setupIpc(): void {
   ipcMain.handle('app:info', () => ({
     version: app.getVersion(),
     packaged: app.isPackaged,
+    portable: app.isPackaged && !existsSync(join(process.resourcesPath, '..', 'uninstall', 'unins000.dat')),
     platform: process.platform
   }))
   ipcMain.handle('app:initial-files', () => {
@@ -344,10 +300,8 @@ function setupIpc(): void {
   })
   ipcMain.handle('win:isMaximized', () => win?.isMaximized() ?? false)
 
-  ipcMain.handle('assoc:register', () => registerAssociations())
-  ipcMain.handle('assoc:unregister', async () => {
-    if (app.isPackaged) await unregisterAssociations()
-  })
+  ipcMain.handle('assoc:register', () => changeAssociations('register'))
+  ipcMain.handle('assoc:unregister', () => changeAssociations('remove'))
 
   const withHtmlWindow = async <T>(html: string, run: (w: BrowserWindow) => Promise<T>): Promise<T> => {
     const file = join(app.getPath('temp'), `workspace-print-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.html`)

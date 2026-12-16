@@ -2,7 +2,7 @@ import { h } from '../core/dom'
 import { icon } from '../core/icons'
 import { bind, t } from '../core/i18n'
 import { getSettings, patchSettings } from '../core/state'
-import { modal, toast } from '../core/modal'
+import { modal } from '../core/modal'
 
 export async function openSettings(): Promise<void> {
   const s = getSettings()
@@ -37,7 +37,29 @@ export async function openSettings(): Promise<void> {
     }
   })
 
-  const assocMsg = h('div', { class: 'muted small' })
+  const assocMsg = h('div', { class: 'muted small', role: 'status' })
+  const register = bind(h('button', { class: 'btn primary' }), 'settings.assocRegister')
+  const remove = bind(h('button', { class: 'btn' }), 'settings.assocRemove')
+  async function changeAssociations(adding: boolean): Promise<void> {
+    if (!info.packaged || info.platform !== 'win32') {
+      assocMsg.textContent = t('settings.assocDev')
+      return
+    }
+    register.disabled = remove.disabled = true
+    assocMsg.textContent = ''
+    try {
+      if (adding) await window.api.registerAssociations()
+      else await window.api.unregisterAssociations()
+      assocMsg.textContent = t(adding ? 'settings.assocDone' : 'settings.assocRemoved')
+    } catch (error) {
+      console.error('Workspace file associations:', error)
+      assocMsg.textContent = t(adding ? 'settings.assocRegisterFailed' : 'settings.assocRemoveFailed')
+    } finally {
+      register.disabled = remove.disabled = false
+    }
+  }
+  register.onclick = () => changeAssociations(true)
+  remove.onclick = () => changeAssociations(false)
 
   const body = h(
     'div',
@@ -80,33 +102,8 @@ export async function openSettings(): Promise<void> {
       { class: 'set-block' },
       bind(h('div', { class: 'set-label' }), 'settings.assoc'),
       bind(h('div', { class: 'muted small' }), 'settings.assocDesc'),
-      h(
-        'div',
-        { class: 'set-actions' },
-        h(
-          'button',
-          {
-            class: 'btn primary',
-            onclick: async () => {
-              const r = await window.api.registerAssociations()
-              assocMsg.textContent = r.ok ? t('settings.assocDone') : t('settings.assocDev')
-            }
-          },
-          bind(h('span'), 'settings.assocRegister')
-        ),
-        h(
-          'button',
-          {
-            class: 'btn',
-            onclick: async () => {
-              await window.api.unregisterAssociations()
-              assocMsg.textContent = ''
-              toast(t('settings.assocRemoved'))
-            }
-          },
-          bind(h('span'), 'settings.assocRemove')
-        )
-      ),
+      info.portable ? bind(h('div', { class: 'small' }), 'settings.assocPortable') : null,
+      h('div', { class: 'set-actions' }, register, remove),
       assocMsg
     ),
     h(
