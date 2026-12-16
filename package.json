@@ -2,6 +2,7 @@
   "name": "workspace-office",
   "productName": "Workspace",
   "version": "0.1.0",
+  "license": "GPL-3.0-only",
   "description": "Workspace: Word, Excel and PDF in one tabbed window",
   "main": "out/main/index.js",
   "private": true,

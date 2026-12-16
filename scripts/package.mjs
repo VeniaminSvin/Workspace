@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packager } from '@electron/packager'
+import { writeThirdPartyLicenses } from './third-party-licenses.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const release = join(root, 'release')
@@ -45,6 +46,10 @@ const [appDir] = await packager({
 
 const exe = join(appDir, 'Workspace.exe')
 const lnk = join(startPrograms, 'Workspace.lnk')
+
+copyFileSync(join(root, 'LICENSE'), join(appDir, 'LICENSE-Workspace.txt'))
+copyFileSync(join(root, 'LUCIDE-LICENSE.txt'), join(appDir, 'LUCIDE-LICENSE.txt'))
+writeThirdPartyLicenses(root, join(appDir, 'third-party-licenses'))
 
 const script = [
   '$ws = New-Object -ComObject WScript.Shell',
