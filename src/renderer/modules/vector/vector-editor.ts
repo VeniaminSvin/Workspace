@@ -158,6 +158,7 @@ export class VectorEditor implements Editor {
     const exp = h('button', { class: 'tb-btn', onclick: () => void this.exportDialog() }, h('span', { html: icon('download', 16) }), bind(h('span'), 'vec.export'))
     tip(exp, 'vec.export', 'vec.export.d', 'Ctrl+Shift+E')
     bar.append(exp)
+    this.host.attachToolbar(bar)
     return bar
   }
 

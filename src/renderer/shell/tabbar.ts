@@ -1,7 +1,7 @@
 import { h, clear } from '../core/dom'
 import { icon } from '../core/icons'
 import { tip } from '../core/tip'
-import { t } from '../core/i18n'
+import { bind, t } from '../core/i18n'
 import type { Doc } from './doc'
 
 export interface TabBarHost {
@@ -18,24 +18,58 @@ export interface TabBarHost {
 const KIND_ICON = { start: 'start', word: 'word', excel: 'excel', pdf: 'pdf', text: 'text', vector: 'vector' } as const
 
 export class TabBar {
-  readonly el = h('div', { id: 'tabs', role: 'tablist' })
+  private list = h('div', { id: 'tabs', role: 'tablist' })
+  private prev = this.scrollButton('left', 'tab.scrollLeft')
+  private next = this.scrollButton('right', 'tab.scrollRight')
+  readonly el = h('div', { class: 'tab-strip' }, this.prev, this.list, this.next)
   readonly plus: HTMLElement
 
   constructor(private host: TabBarHost) {
     this.plus = tip(
-      h('button', { class: 'tab-plus', html: icon('plus', 16), onclick: () => host.newTab(), 'aria-label': t('tab.newTab') }),
+      bind(h('button', { class: 'tab-plus', html: icon('plus', 17), onclick: () => host.newTab() }), 'tab.newTab', 'aria-label'),
       'tab.newTab',
       'tab.newTabDesc',
       'Ctrl+T'
     )
+    this.list.addEventListener('wheel', (e) => {
+      if (e.ctrlKey || this.prev.hidden || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return
+      e.preventDefault()
+      this.list.scrollLeft += e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 32 : 1)
+    }, { passive: false })
+    this.list.addEventListener('scroll', () => this.updateArrows())
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => this.layout()).observe(this.el)
+  }
+
+  private scrollButton(dir: 'left' | 'right', label: string): HTMLButtonElement {
+    return tip(bind(h('button', {
+      class: 'tab-scroll', hidden: true, html: icon(dir, 16),
+      onclick: () => {
+        this.list.scrollLeft += (dir === 'left' ? -1 : 1) * Math.max(84, this.list.clientWidth - 84)
+      }
+    }), label, 'aria-label'), label)
+  }
+
+  private updateArrows(): void {
+    this.prev.disabled = this.list.scrollLeft <= 0
+    this.next.disabled = this.list.scrollLeft + this.list.clientWidth >= this.list.scrollWidth - 1
+  }
+
+  private layout(): void {
+    // Measure against the entire strip so the arrows disappear as soon as the tabs fit.
+    const fits = this.list.scrollWidth <= this.el.clientWidth
+    this.prev.hidden = this.next.hidden = fits
+    if (!fits) {
+      this.list.querySelector<HTMLElement>('.focused')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      this.updateArrows()
+    }
   }
 
   render(): void {
-    const prev = this.el.scrollLeft
-    clear(this.el)
-    for (const doc of this.host.docs()) this.el.append(this.tab(doc))
-    this.el.append(this.plus)
-    this.el.scrollLeft = prev
+    const prev = this.list.scrollLeft
+    clear(this.list)
+    for (const doc of this.host.docs()) this.list.append(this.tab(doc))
+    this.list.scrollLeft = prev
+    this.layout()
   }
 
   private tab(doc: Doc): HTMLElement {
@@ -63,10 +97,11 @@ export class TabBar {
         role: 'tab',
         'aria-selected': String(shown),
         draggable: true,
-        title: doc.path ?? '',
+        title: doc.path ?? doc.displayTitle,
         dataset: { id: doc.id },
+        // Keep the drag source mounted until the pointer gesture is resolved.
+        onclick: () => this.host.activate(doc),
         onmousedown: (e: MouseEvent) => {
-          if (e.button === 0) this.host.activate(doc)
           if (e.button === 1) {
             e.preventDefault()
             this.host.close(doc)

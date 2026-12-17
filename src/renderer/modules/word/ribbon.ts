@@ -1,3 +1,5 @@
+import type { EditorHost } from '../../core/editor'
+import { compactPanel } from '../../core/ribbon-panel'
 import type { Editor as TipEditor } from '@tiptap/core'
 import type { Node as PMNode } from '@tiptap/pm/model'
 import { h } from '../../core/dom'
@@ -38,8 +40,10 @@ export class Ribbon {
   private spellBtn!: HTMLButtonElement
   private offLang: () => void
 
-  constructor(private w: WordEditor) {
-    this.build()
+  private cleanups: (() => void)[] = []
+
+  constructor(private w: WordEditor, host: EditorHost) {
+    this.build(host)
     this.offLang = onLangChange(() => this.refreshLabels())
   }
 
@@ -48,6 +52,7 @@ export class Ribbon {
   }
 
   destroy(): void {
+    for (const cleanup of this.cleanups) cleanup()
     this.offLang()
     cancelAnimationFrame(this.raf)
   }
@@ -87,6 +92,7 @@ export class Ribbon {
 
   private panel(id: string, ...children: (HTMLElement | null)[]): HTMLElement {
     const p = h('div', { class: 'w-panel', hidden: id !== this.current }, children.filter(Boolean) as HTMLElement[])
+    this.cleanups.push(compactPanel(p))
     this.panels.set(id, p)
     return p
   }
@@ -97,7 +103,7 @@ export class Ribbon {
 
   // ───────────── сборка ─────────────
 
-  private build(): void {
+  private build(host: EditorHost): void {
     const tabDefs: [string, string][] = [
       ['home', 'word.tab.home'],
       ['insert', 'word.tab.insert'],
@@ -111,6 +117,7 @@ export class Ribbon {
       tabBar.append(b)
     }
     tabBar.append(h('div', { class: 'tb-spacer' }), ...this.rightTools())
+    host.attachToolbar(tabBar, true)
 
     this.el.append(
       tabBar,

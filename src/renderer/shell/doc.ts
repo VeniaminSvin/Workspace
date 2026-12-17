@@ -2,6 +2,7 @@ import type { DocKind } from '../../shared/types'
 import type { Editor } from '../core/editor'
 import { baseName } from '../core/dom'
 import { t } from '../core/i18n'
+import type { FileActions } from './file-actions'
 
 export class Doc {
   path: string | null
@@ -14,6 +15,8 @@ export class Doc {
   editor!: Editor
   readonly root: HTMLElement
   recoveryTimer?: ReturnType<typeof setTimeout>
+  actions?: FileActions
+  revision = 0
   busy = false
 
   constructor(

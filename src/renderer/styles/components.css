@@ -163,6 +163,162 @@
   box-shadow: 0 0 0 1px var(--border-strong);
 }
 
+/* ───── Команды документа и лента ───── */
+.doc-toolbar {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding: 7px 12px;
+  container-type: inline-size;
+}
+.doc-tools {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-width: 0;
+}
+.file-trigger {
+  display: flex;
+}
+.file-btn {
+  font-weight: 500;
+  color: var(--text);
+}
+.file-dropdown {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(268px, 100vw - 8px);
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.file-dropdown kbd {
+  margin-left: auto;
+  color: var(--text-2);
+  font: 12px var(--font);
+}
+.save-group {
+  flex: none;
+  display: flex;
+  --fill: var(--accent);
+  --over: var(--accent-hover);
+  color: var(--accent-contrast);
+}
+.save-group[data-state='saved'] {
+  --fill: var(--surface-2);
+  --over: var(--surface-3);
+  color: light-dark(#137243, #73dba4);
+}
+.save-main, .save-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 33px;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: var(--fill);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.save-main {
+  width: 116px;
+  border-radius: 7px 0 0 7px;
+}
+.save-arrow {
+  width: 30px;
+  border-left: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 0 7px 7px 0;
+}
+.save-group button:is(.save-main,.save-arrow):hover:not(:disabled) {
+  background: var(--over);
+}
+.save-group button:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+@container (max-width: 455px) {
+  .save-main { width: 36px; }
+  .save-main span[aria-live] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .doc-tools { gap: 1px; }
+  .doc-tools :is(.w-tab, .xl-tab) { padding-inline: 6px; }
+  .doc-tools .zoom-select { max-width: 100%; }
+  .doc-tools > .tb-btn:not(.icon) { max-width: 100%; }
+  .doc-tools > .tb-btn:not(.icon) span { text-overflow: ellipsis; overflow: hidden; }
+}
+:is(.w-tabs, .xl-tabs) {
+  padding-bottom: 4px;
+}
+.w-tab, .xl-tab {
+  position: relative;
+  padding: 7px 10px 9px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--text-2);
+  background: none;
+  cursor: pointer;
+  font-size: 13px;
+}
+:is(.w-tab, .xl-tab):hover { background: var(--hover); }
+:is(.w-tab, .xl-tab).on {
+  color: var(--accent);
+  font-weight: 600;
+}
+:is(.w-tab, .xl-tab).on::after {
+  content: '';
+  position: absolute;
+  inset: auto 9px 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ribbon-color);
+}
+.w-panel, .xl-panel {
+  display: flex;
+  align-items: flex-start;
+  margin: 0 10px 8px;
+  background: var(--surface-2);
+  padding: 4px 6px;
+  border-radius: 8px;
+  gap: 4px;
+}
+.ribbon-clip {
+  min-width: 0;
+  flex: 1;
+  max-height: 36px;
+  overflow: clip;
+}
+.expanded .ribbon-clip {
+  max-height: min(220px, 35vh);
+  overflow: auto;
+}
+.ribbon-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  position: relative;
+  gap: 4px 2px;
+  padding: 2px;
+  min-height: 36px;
+}
+.ribbon-items > * { flex: none; max-width: 100%; }
+.ribbon-items > [inert] { visibility: hidden; }
+.ribbon-more { margin: 2px 0; }
+.ribbon-more .tool-name {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.ribbon-more[aria-expanded='false'] span:nth-child(n+3),
+.ribbon-more[aria-expanded='true'] span:nth-child(-n+2) { display: none; }
+
 /* ───── Всплывающие панели ───── */
 .popover {
   position: fixed;

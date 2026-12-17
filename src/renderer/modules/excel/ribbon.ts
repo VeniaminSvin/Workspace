@@ -1,3 +1,5 @@
+import type { EditorHost } from '../../core/editor'
+import { compactPanel } from '../../core/ribbon-panel'
 import { h } from '../../core/dom'
 import { icon, type IconName } from '../../core/icons'
 import { t, bind, getLang } from '../../core/i18n'
@@ -39,11 +41,14 @@ export class XRibbon {
   private colorBar!: HTMLElement
   private fillBar!: HTMLElement
 
-  constructor(private x: ExcelEditor) {
-    this.build()
+  private cleanups: (() => void)[] = []
+
+  constructor(private x: ExcelEditor, host: EditorHost) {
+    this.build(host)
   }
 
   destroy(): void {
+    for (const cleanup of this.cleanups) cleanup()
     cancelAnimationFrame(this.raf)
   }
 
@@ -94,6 +99,7 @@ export class XRibbon {
 
   private panel(id: string, ...children: HTMLElement[]): HTMLElement {
     const p = h('div', { class: 'xl-panel', hidden: id !== this.current }, children)
+    this.cleanups.push(compactPanel(p))
     this.panels.set(id, p)
     return p
   }
@@ -102,7 +108,7 @@ export class XRibbon {
 
   // ───────────── сборка ─────────────
 
-  private build(): void {
+  private build(host: EditorHost): void {
     const defs: [string, string][] = [
       ['home', 'xl.tab.home'],
       ['insert', 'xl.tab.insert'],
@@ -115,6 +121,8 @@ export class XRibbon {
       this.tabs.set(id, b)
       bar.append(b)
     }
+    bar.append(h('div', { class: 'tb-spacer' }))
+    host.attachToolbar(bar, true)
     this.el.append(bar, this.panel('home', ...this.home()), this.panel('insert', ...this.insert()), this.panel('data', ...this.data()), this.panel('view', ...this.view()))
   }
 

@@ -39,11 +39,9 @@ export class TextEditor implements Editor {
       h('button', { class: 'tb-btn icon', html: icon('zoomIn'), onclick: () => this.setSize(this.size + 1) }),
       'text.bigger'
     )
-    this.root.append(
-      h('div', { class: 'toolbar' }, wrapBtn, h('div', { class: 'tb-sep' }), minus, plus),
-      this.area,
-      this.status
-    )
+    const toolbar = h('div', { class: 'toolbar' }, wrapBtn, h('div', { class: 'tb-sep' }), minus, plus)
+    host.attachToolbar(toolbar)
+    this.root.append(toolbar, this.area, this.status)
     this.area.addEventListener('input', () => {
       this.host.markDirty()
       this.updateStatus()

@@ -12,14 +12,6 @@
   width: 176px;
   height: 30px;
 }
-.save-btn {
-  background: var(--accent);
-  color: var(--accent-contrast) !important;
-  font-weight: 500;
-}
-.save-btn:hover:not(:disabled) {
-  background: var(--accent-hover) !important;
-}
 
 .toolopts {
   flex: none !important;

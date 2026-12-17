@@ -12,27 +12,36 @@
   z-index: 20;
 }
 
+.tab-strip {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+}
 #tabs {
   display: flex;
   align-items: flex-end;
   gap: 2px;
   min-width: 0;
-  flex: 0 1 auto;
-  padding-top: 6px;
-  overflow: hidden;
+  flex: 1 1 auto;
+  padding-top: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 
 .tab {
   -webkit-app-region: no-drag;
   position: relative;
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex: 0 1 210px;
-  min-width: 52px;
-  max-width: 230px;
-  height: 34px;
-  padding: 0 6px 0 11px;
+  gap: 6px;
+  flex: 0 1 176px;
+  width: 176px;
+  min-width: 84px;
+  height: 32px;
+  padding: 0 6px 0 10px;
   border-radius: 9px 9px 0 0;
   color: var(--text-2);
   cursor: default;
@@ -148,13 +157,25 @@
   background: var(--press);
   color: var(--text);
 }
-.tab-plus {
+/* Keep the title readable when the strip is crowded. */
+@container (max-width: 105px) {
+  .tab-close {
+    position: absolute;
+    right: 3px;
+    pointer-events: none;
+  }
+  .tab.shown:not(:hover):not(:focus-within) .tab-close { opacity: 0; }
+  .tab:is(:hover, :focus-within) .tab-title { margin-right: 20px; }
+  .tab:is(:hover, :focus-within) .tab-dirty { display: none; }
+  .tab:is(:hover, :focus-within) .tab-close { opacity: 1; pointer-events: auto; }
+  .tab-dirty { width: 6px; height: 6px; }
+}
+.tab-plus, .tab-scroll, .top-btn {
   -webkit-app-region: no-drag;
   align-self: center;
-  margin-bottom: 3px;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   display: grid;
   place-items: center;
   padding: 0;
@@ -164,68 +185,28 @@
   color: var(--text-2);
   cursor: pointer;
 }
-.tab-plus:hover {
-  background: var(--hover);
-}
-
-#titlebar-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 6px 0 12px;
-  -webkit-app-region: no-drag;
-}
-
-.top-btn {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-2);
-  cursor: pointer;
-  font-size: 13px;
-}
-.top-btn.icon {
-  width: 32px;
-  padding: 0;
-  justify-content: center;
-}
-.top-btn:hover {
+.tab-plus { margin-inline: 3px; }
+.tab-scroll { width: 24px; }
+.tab-scroll:disabled { opacity: .35; cursor: default; }
+.top-btn { width: 34px; margin-right: 6px; }
+:is(.tab-plus, .tab-scroll, .top-btn):not(:disabled):hover {
   background: var(--hover);
   color: var(--text);
 }
-.mini-switch {
-  width: 26px;
-  height: 15px;
-  border-radius: 10px;
-  background: var(--border-strong);
-  position: relative;
-  transition: background 0.15s;
+
+/* Never shrink the native window drag area, even with many open tabs. */
+#window-grip {
+  -webkit-app-region: drag;
+  flex: 1 0 clamp(150px, 17vw, 248px);
+  display: grid;
+  place-items: center;
 }
-.mini-switch i {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.15s;
-}
-.hints-btn.on {
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-.hints-btn.on .mini-switch {
-  background: var(--accent);
-}
-.hints-btn.on .mini-switch i {
-  transform: translateX(11px);
+#window-grip::before {
+  content: '';
+  width: 42px;
+  height: 12px;
+  opacity: .72;
+  background: radial-gradient(circle, var(--muted) 1.15px, transparent 1.4px) center / 6px 6px;
 }
 
 /* ───── Рабочая область и панели ───── */

@@ -182,18 +182,6 @@ export class PdfEditor implements Editor {
     this.undoBtn = btn('undo', 'pdf.undo', 'pdf.undoDesc', () => this.undo(), 'Ctrl+Z')
     this.redoBtn = btn('redo', 'pdf.redo', undefined, () => this.redo(), 'Ctrl+Y')
     const searchBtn = btn('search', 'pdf.search', 'pdf.searchDesc', () => this.openSearch(), 'Ctrl+F')
-    const saveBtn = tip(
-      h(
-        'button',
-        { class: 'tb-btn save-btn', onclick: () => this.host.requestSave() },
-        h('span', { html: icon('save', 17) }),
-        bind(h('span'), 'common.save')
-      ),
-      'pdf.save',
-      'pdf.saveDesc',
-      'Ctrl+S'
-    )
-
     const toolbar = h(
       'div',
       { class: 'toolbar pdf-toolbar' },
@@ -219,10 +207,9 @@ export class PdfEditor implements Editor {
       this.undoBtn,
       this.redoBtn,
       h('div', { class: 'tb-sep' }),
-      searchBtn,
-      h('div', { class: 'tb-spacer' }),
-      saveBtn
+      searchBtn
     )
+    host.attachToolbar(toolbar)
 
     this.toolOpts = h('div', { class: 'toolopts', hidden: true })
     this.searchBar = this.buildSearchBar()

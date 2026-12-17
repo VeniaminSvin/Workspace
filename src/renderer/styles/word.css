@@ -11,70 +11,16 @@
   flex: none;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-}
-.w-tabs {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 4px 10px 0;
-  min-height: 34px;
-}
-.w-tab {
-  border: 0;
-  background: none;
-  color: var(--text-2);
-  font: inherit;
-  font-size: 13px;
-  padding: 6px 12px 7px;
-  border-radius: 6px 6px 0 0;
-  cursor: pointer;
-  position: relative;
-}
-.w-tab:hover {
-  background: var(--hover);
-}
-.w-tab.on {
-  color: var(--text);
-  font-weight: 600;
-}
-.w-tab.on::after {
-  content: '';
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--k-word);
-}
-.w-tab.ctx {
-  color: var(--accent);
-}
-.w-tab[hidden] {
-  display: none;
-}
-.w-tabs .tb-spacer {
-  flex: 1;
-}
-.w-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 2px;
-  padding: 6px 10px 7px;
-  border-top: 1px solid var(--border);
-}
-.w-panel[hidden] {
-  display: none;
+  --ribbon-color: var(--k-word);
 }
 .w-panel .tb-select {
   height: 28px;
 }
 .w-panel .style-sel {
-  width: 170px;
+  width: 156px;
 }
 .w-panel .font-sel {
-  width: 150px;
+  width: 126px;
 }
 
 /* ───────── paper ───────── */

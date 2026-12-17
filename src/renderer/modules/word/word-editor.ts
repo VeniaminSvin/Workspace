@@ -79,7 +79,7 @@ export class WordEditor implements Editor {
 
   init(host: EditorHost): void {
     this.host = host
-    this.ribbon = new Ribbon(this)
+    this.ribbon = new Ribbon(this, host)
     this.notice = h('div', { class: 'w-notice', hidden: true })
     this.findBar = this.buildFind()
     this.contentEl = h('div', { class: 'w-content' })

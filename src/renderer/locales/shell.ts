@@ -3,7 +3,12 @@ import { defineDict } from '../core/i18n'
 defineDict(
   {
     'app.name': 'Workspace',
+    'common.file': 'Файл',
     'common.save': 'Сохранить',
+    'common.saved': 'Сохранено',
+    'common.saving': 'Сохраняю…',
+    'common.moreTools': 'Ещё инструменты',
+    'common.lessTools': 'Свернуть панель',
     'common.saveAs': 'Сохранить как…',
     'common.cancel': 'Отмена',
     'common.close': 'Закрыть',
@@ -32,12 +37,8 @@ defineDict(
     'tab.save': 'Сохранить',
     'tab.unsaved': 'Есть несохранённые изменения',
 
-    'top.hints': 'Подсказки',
-    'top.hintsDesc': 'Включает пояснения к кнопкам: наведите курсор на любую кнопку, чтобы узнать, что она делает',
-    'top.lang': 'Язык интерфейса',
-    'top.langDesc': 'Переключение между русским и английским',
-    'top.theme': 'Тема оформления',
-    'top.themeDesc': 'Переключение между светлой и тёмной темой',
+    'tab.scrollLeft': 'Прокрутить вкладки влево',
+    'tab.scrollRight': 'Прокрутить вкладки вправо',
     'top.settings': 'Настройки',
     'top.settingsDesc': 'Язык, тема, подсказки и привязка файлов к Workspace',
 
@@ -103,7 +104,12 @@ defineDict(
   },
   {
     'app.name': 'Workspace',
+    'common.file': 'File',
     'common.save': 'Save',
+    'common.saved': 'Saved',
+    'common.saving': 'Saving…',
+    'common.moreTools': 'More tools',
+    'common.lessTools': 'Collapse toolbar',
     'common.saveAs': 'Save as…',
     'common.cancel': 'Cancel',
     'common.close': 'Close',
@@ -132,12 +138,8 @@ defineDict(
     'tab.save': 'Save',
     'tab.unsaved': 'Unsaved changes',
 
-    'top.hints': 'Hints',
-    'top.hintsDesc': 'Turns on explanations for buttons: hover any button to see what it does',
-    'top.lang': 'Interface language',
-    'top.langDesc': 'Switch between Russian and English',
-    'top.theme': 'Color theme',
-    'top.themeDesc': 'Switch between light and dark theme',
+    'tab.scrollLeft': 'Scroll tabs left',
+    'tab.scrollRight': 'Scroll tabs right',
     'top.settings': 'Settings',
     'top.settingsDesc': 'Language, theme, hints and file associations',
 

@@ -2,12 +2,13 @@ import { EXT_KIND, SUPPORTED_EXTS, type DocKind, type SessionData } from '../../
 import type { Editor, EditorHost } from '../core/editor'
 import { baseName, debounce, extOf, h, uid } from '../core/dom'
 import { icon } from '../core/icons'
-import { bind, getLang, onLangChange, t } from '../core/i18n'
+import { bind, onLangChange, t } from '../core/i18n'
 import { confirmDialog, contextMenu, modal, toast } from '../core/modal'
-import { getSettings, patchSettings, setRecentLocal, effectiveTheme } from '../core/state'
+import { getSettings, patchSettings, setRecentLocal } from '../core/state'
 import { tip } from '../core/tip'
 import { createEditor } from '../modules/registry'
 import { Doc } from './doc'
+import { FileActions } from './file-actions'
 import { openSettings } from './settings-dialog'
 import { StartPage } from './startpage'
 import { TabBar } from './tabbar'
@@ -31,9 +32,6 @@ export class App {
   private tabbar: TabBar
   private panes: [HTMLElement, HTMLElement]
   private workspace: HTMLElement
-  private hintsBtn!: HTMLElement
-  private langBtn!: HTMLElement
-  private themeBtn!: HTMLElement
   private closing = false
 
   constructor(private root: HTMLElement) {
@@ -60,60 +58,31 @@ export class App {
     this.setupGlobal()
     onLangChange(() => {
       this.tabbar.render()
-      this.updateTopButtons()
       this.updateWindowTitle()
-      for (const d of this.docs) d.editor?.onLangChange?.()
+      for (const d of this.docs) {
+        d.actions?.refresh(d.pane === 1)
+        d.editor?.onLangChange?.()
+      }
     })
   }
 
   // ───────────── titlebar ─────────────
   private buildTitlebar(): HTMLElement {
-    this.hintsBtn = tip(
-      h(
-        'button',
-        { class: 'top-btn hints-btn', onclick: () => patchSettings({ hints: !getSettings().hints }) },
-        h('span', { html: icon('help', 16) }),
-        bind(h('span', { class: 'top-label' }), 'top.hints'),
-        h('span', { class: 'mini-switch' }, h('i'))
-      ),
-      'top.hints',
-      'top.hintsDesc',
-      'F1'
+    const settings = bind(
+      h('button', { class: 'top-btn', html: icon('settings', 18), onclick: () => void openSettings() }),
+      'top.settings', 'aria-label'
     )
-    this.langBtn = tip(
-      h('button', { class: 'top-btn', onclick: () => patchSettings({ lang: getLang() === 'ru' ? 'en' : 'ru' }) }),
-      'top.lang',
-      'top.langDesc'
-    )
-    this.themeBtn = tip(
-      h('button', { class: 'top-btn icon', onclick: () => patchSettings({ theme: effectiveTheme() === 'dark' ? 'light' : 'dark' }) }),
-      'top.theme',
-      'top.themeDesc'
-    )
-    const settingsBtn = tip(
-      h('button', { class: 'top-btn icon', html: icon('settings', 17), onclick: () => void openSettings() }),
-      'top.settings',
-      'top.settingsDesc'
-    )
-    this.updateTopButtons()
     return h(
       'header',
       { id: 'titlebar' },
       this.tabbar.el,
-      h('div', { id: 'titlebar-actions' }, this.hintsBtn, this.langBtn, this.themeBtn, settingsBtn)
+      this.tabbar.plus,
+      h('div', { id: 'window-grip', 'aria-hidden': 'true' }),
+      tip(settings, 'top.settings', 'top.settingsDesc')
     )
   }
 
-  private updateTopButtons(): void {
-    const s = getSettings()
-    this.hintsBtn.classList.toggle('on', s.hints)
-    this.langBtn.innerHTML = ''
-    this.langBtn.append(h('span', { html: icon('globe', 16) }), h('span', { class: 'top-label' }, getLang().toUpperCase()))
-    this.themeBtn.innerHTML = icon(effectiveTheme() === 'dark' ? 'moon' : 'sun', 17)
-  }
-
   onSettingsChanged(keys: string[]): void {
-    this.updateTopButtons()
     if (keys.includes('theme')) for (const d of this.docs) d.editor?.onThemeChange?.()
     if (keys.includes('recent')) for (const d of this.docs) if (d.kind === 'start') (d.editor as StartPage).renderRecent()
   }
@@ -244,7 +213,15 @@ export class App {
     return {
       markDirty: () => this.markDirty(doc),
       toast: (m, k) => toast(m, k),
-      requestSave: () => void this.save(doc),
+      attachToolbar: (bar, ribbon = false) => {
+        doc.actions = new FileActions(bar, ribbon, {
+          save: (as) => void this.save(doc, as),
+          open: () => void this.openDialog(),
+          newTab: () => void this.newStartTab(),
+          split: () => void this.toggleSplit(doc),
+          close: () => void this.closeDoc(doc)
+        }, doc.kind === 'pdf')
+      },
       setTitleHint: (title) => {
         doc.title = title
         this.tabbar.render()
@@ -300,6 +277,7 @@ export class App {
       toast(t('toast.openError', { name: doc.displayTitle || kind, err: String(e) }), 'error')
       return null
     }
+    doc.busy = kind !== 'start'
     doc.root.hidden = true
     doc.root.append(editor.root)
     this.panes[doc.pane].append(doc.root)
@@ -325,6 +303,8 @@ export class App {
         return null
       }
     }
+    doc.busy = false
+    doc.actions?.setState('save')
     this.tabbar.render()
     this.persistSoon()
     return doc
@@ -389,11 +369,14 @@ export class App {
   }
 
   private markDirty(doc: Doc): void {
+    doc.revision++
     if (doc.dirty) {
       this.scheduleRecovery(doc)
       return
     }
     doc.dirty = true
+    if (!doc.busy) doc.actions?.setState('save')
+    this.updateWindowTitle()
     this.tabbar.render()
     this.scheduleRecovery(doc)
     this.persistSoon()
@@ -412,37 +395,50 @@ export class App {
     if (!doc || doc.kind === 'start' || doc.busy) return false
     const editor = doc.editor
     let path = doc.path
-    const convertedPath = doc.kind === 'excel' && path && extOf(path) === 'xls' ? path.replace(/\.xls$/i, '.xlsx') : null
-    if (!path || saveAs || convertedPath) {
-      const base = convertedPath ?? (path ? baseName(path) : `${doc.displayTitle}.${editor.defaultExt}`)
-      const chosen = await window.api.saveDialog({ defaultPath: base, filters: editor.saveFilters() })
-      if (!chosen) return false
-      path = chosen
-      if (!extOf(path)) path += `.${editor.defaultExt}`
-    }
     doc.busy = true
+    doc.actions?.setState('saving')
+    let saved = false
     try {
+      editor.prepareSave?.()
+      const convertedPath = doc.kind === 'excel' && path && extOf(path) === 'xls' ? path.replace(/\.xls$/i, '.xlsx') : null
+      if (!path || saveAs || convertedPath) {
+        const base = convertedPath ?? (path ? baseName(path) : `${doc.displayTitle}.${editor.defaultExt}`)
+        const chosen = await window.api.saveDialog({ defaultPath: base, filters: editor.saveFilters() })
+        if (!chosen) return false
+        path = chosen
+        if (!extOf(path)) path += `.${editor.defaultExt}`
+      }
+      const revision = doc.revision
       const data = await editor.serialize(path)
       await window.api.writeFile(path, data)
       doc.path = path
       doc.titleKey = undefined
-      doc.dirty = false
-      if (doc.recoveryTimer) clearTimeout(doc.recoveryTimer)
-      doc.recoveryTimer = undefined
-      if (doc.hasRecovery) void window.api.deleteRecovery(doc.id)
-      doc.hasRecovery = false
-      setRecentLocal(await window.api.addRecent(path))
-      this.onSettingsChanged(['recent'])
-      toast(t('toast.saved', { name: baseName(path) }), 'success', 1800)
+      saved = true
+      // Edits made while the file was being written still need saving.
+      if (doc.revision === revision) {
+        doc.dirty = false
+        if (doc.recoveryTimer) clearTimeout(doc.recoveryTimer)
+        doc.recoveryTimer = undefined
+        if (doc.hasRecovery) void window.api.deleteRecovery(doc.id)
+        doc.hasRecovery = false
+      }
+      try {
+        setRecentLocal(await window.api.addRecent(path))
+        this.onSettingsChanged(['recent'])
+      } catch (e) {
+        console.error('Could not update recent files', e)
+      }
+      if (!doc.dirty) toast(t('toast.saved', { name: baseName(path) }), 'success', 1800)
       this.tabbar.render()
       this.updateWindowTitle()
       this.persistSoon()
-      return true
+      return !doc.dirty
     } catch (e) {
-      toast(t('toast.saveError', { name: baseName(path), err: e instanceof Error ? e.message : String(e) }), 'error')
+      toast(t('toast.saveError', { name: path ? baseName(path) : doc.displayTitle, err: e instanceof Error ? e.message : String(e) }), 'error')
       return false
     } finally {
       doc.busy = false
+      doc.actions?.setState(saved && !doc.dirty ? 'saved' : 'save')
     }
   }
 
@@ -544,8 +540,12 @@ export class App {
       const shown = this.active[d.pane] === d
       const was = !d.root.hidden
       d.root.hidden = !shown
+      if (shown) d.actions?.refresh(d.pane === 1)
       if (shown && !was) d.editor?.onShow?.()
-      if (!shown && was) d.editor?.onHide?.()
+      if (!shown && was) {
+        d.root.querySelectorAll<HTMLElement>('.file-dropdown').forEach((menu) => menu.hidePopover?.())
+        d.editor?.onHide?.()
+      }
     }
     this.workspace.dataset.focused = String(this.focused)
   }

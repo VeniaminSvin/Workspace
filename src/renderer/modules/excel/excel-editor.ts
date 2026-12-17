@@ -91,7 +91,7 @@ export class ExcelEditor implements Editor {
 
   init(host: EditorHost): void {
     this.host = host
-    this.ribbon = new XRibbon(this)
+    this.ribbon = new XRibbon(this, host)
     this.findBar = this.buildFind()
     this.root.append(this.ribbon.el, this.notice, this.findBar, this.buildFormulaBar(), this.gridWrap, this.buildBottom())
     this.offLang = onLangChange(() => {
@@ -275,6 +275,10 @@ export class ExcelEditor implements Editor {
     const message = [legacy && t('xl.xlsImport'), names && t('xl.warn.text', { items: names })].filter(Boolean).join(' ')
     this.notice.replaceChildren(h('span', { html: icon('alert', 16), style: 'display:flex;color:var(--k-pdf)' }), h('span', { class: 'grow' }, message), h('button', { class: 'btn', onclick: () => (this.notice.hidden = true) }, t('common.ok')))
     this.notice.hidden = false
+  }
+
+  prepareSave(): void {
+    this.grid?.commitEdit('none')
   }
 
   async serialize(path?: string | null): Promise<Uint8Array | string> {

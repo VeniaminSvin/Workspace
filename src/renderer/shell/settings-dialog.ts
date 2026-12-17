@@ -37,6 +37,8 @@ export async function openSettings(): Promise<void> {
     }
   })
 
+  bind(hintsSwitch, 'settings.hints', 'aria-label')
+
   const assocMsg = h('div', { class: 'muted small', role: 'status' })
   const register = bind(h('button', { class: 'btn primary' }), 'settings.assocRegister')
   const remove = bind(h('button', { class: 'btn' }), 'settings.assocRemove')
@@ -114,10 +116,13 @@ export async function openSettings(): Promise<void> {
     )
   )
 
-  modal({
+  const dialog = modal({
     title: t('settings.title'),
     body,
     width: 520,
     buttons: [{ key: 'ok', label: t('common.close'), primary: true }]
   })
+  bind(dialog.el.querySelector('.modal-title')!, 'settings.title')
+  bind(dialog.el.querySelector('.modal-head button')!, 'common.close', 'aria-label')
+  bind(dialog.el.querySelector('.modal-foot button')!, 'common.close')
 }
