@@ -1,13 +1,13 @@
 import type { Editor } from '@tiptap/core'
 import { DOMSerializer } from '@tiptap/pm/model'
-import wordCss from '../../styles/word.css?inline'
+import wordCss from '../../styles/word.css?raw'
 import { collectHeadings, buildTocElement } from './ext/toc'
 import { escapeHtml, pageDims, type HeaderFooter, type PageSetup } from './model'
 
 function typographyCss(): string {
   const start = wordCss.indexOf('/* ───────── document typography')
-  const end = wordCss.indexOf('/* ───────── popovers')
-  return wordCss.slice(start, end > start ? end : undefined)
+  const end = wordCss.indexOf('/* ───────── dialogs')
+  return wordCss.slice(Math.max(0,start), end > start ? end : undefined)
 }
 
 function hfTemplate(hf: HeaderFooter, setup: PageSetup): string {
@@ -73,7 +73,7 @@ body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .ws-doc tr, .ws-doc img { break-inside: avoid; }
 .ws-doc a { color: #0563c1; }`
 
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(opts.title)}</title><style>${css}</style></head><body>${body.outerHTML}</body></html>`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><title>${escapeHtml(opts.title)}</title><style>${css}</style></head><body>${body.outerHTML}</body></html>`
 }
 
 export function pdfOptions(setup: PageSetup): Record<string, unknown> {

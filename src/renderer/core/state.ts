@@ -19,9 +19,9 @@ export function onSettings(cb: (s: Settings, changed: (keyof Settings)[]) => voi
   return () => listeners.delete(cb)
 }
 
-export async function patchSettings(patch: Partial<Settings>): Promise<void> {
+export async function patchSettings(patch: Partial<Settings>, local = true): Promise<void> {
   settings = { ...settings, ...patch }
-  window.api.patchSettings(patch)
+  if(local) window.api.patchSettings(patch)
   const keys = Object.keys(patch) as (keyof Settings)[]
   if (keys.includes('lang')) setLang(settings.lang)
   if (keys.includes('theme')) applyTheme()

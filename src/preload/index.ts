@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import type { FileFilter, SessionData, Settings } from '../shared/types'
+import type { Directory, Transfer, FileFilter, SessionData, Settings } from '../shared/types'
 
 type Listener<T> = (payload: T) => void
 
@@ -10,6 +10,19 @@ function on<T>(channel: string, cb: Listener<T>): () => void {
 }
 
 const api = {
+  directory: (path:string):Promise<Directory> => ipcRenderer.invoke('browse',path),
+  chooseFolder: ():Promise<string | undefined> => ipcRenderer.invoke('folder'),
+  createCopy: (path:string,data:Uint8Array|string):Promise<void> => ipcRenderer.invoke('copy:new',path,data),
+  latest: ():Promise<string> => ipcRenderer.invoke('updates'),
+  transfer: (data:Transfer, target:number):Promise<boolean> => ipcRenderer.invoke('tabs:move',data,target),
+  receive: (cb:Listener<{data:Transfer; token:number}>)=>on('tabs:receive',cb),
+  closeEmpty: ()=>ipcRenderer.send('tabs:close-empty'),
+  ready: ()=>ipcRenderer.send('tabs:ready'),
+  windowCount:(cb:Listener<number>)=>on('tabs:count',cb),
+  received: (token:number,ok:boolean)=>ipcRenderer.send('tabs:received',token,ok),
+  tabDestination: (x:number,y:number):Promise<{id:number; left:number}>=>ipcRenderer.invoke('tabs:destination',x,y),
+  toggleStar: (path:string):Promise<string[]>=>ipcRenderer.invoke('files:star',path),
+  syncSettings: (cb:Listener<Partial<Settings>>)=>on('settings:sync',cb),
   openDialog: (opts: { filters?: FileFilter[]; multi?: boolean }): Promise<string[]> =>
     ipcRenderer.invoke('dialog:open', opts),
   saveDialog: (opts: { defaultPath?: string; filters?: FileFilter[] }): Promise<string | null> =>

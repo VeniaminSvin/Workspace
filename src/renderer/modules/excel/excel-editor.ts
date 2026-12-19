@@ -1088,7 +1088,12 @@ export class ExcelEditor implements Editor {
     return false
   }
 
+  onHide(): void {
+    this.grid?.resize()
+  }
+
   onShow(): void {
+    this.grid?.resize()
     this.grid?.refreshTheme()
     this.charts?.sync()
     this.charts?.place()
@@ -1115,6 +1120,7 @@ export class ExcelEditor implements Editor {
     this.ribbon?.destroy()
     this.charts?.destroy()
     this.grid?.destroy()
+    this.wb?.hf?.destroy()
     void popover
     void applyFilter
   }

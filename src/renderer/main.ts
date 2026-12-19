@@ -1,6 +1,7 @@
 import './styles/base.css'
 import './styles/shell.css'
 import './styles/components.css'
+import './styles/tools.css'
 import './locales/shell'
 import './locales/pdf'
 import { applyInitial, loadSettings, onSettings } from './core/state'

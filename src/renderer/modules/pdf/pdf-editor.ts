@@ -1664,6 +1664,10 @@ export class PdfEditor implements Editor {
   onHide(): void {
     this.visible = false
     this.hidePop()
+    this.thumbObs?.disconnect()
+    this.thumbsBuilt=false
+    if(this.sideTab==='thumbs')this.sideBody.replaceChildren()
+    for(const pv of this.pages)pv.release()
   }
 
   focus(): void {

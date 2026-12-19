@@ -190,10 +190,13 @@ export class Grid {
     this.invalidate()
   }
 
-  private resize(): void {
+  resize(): void {
     const w = this.scroller.clientWidth
     const hh = this.scroller.clientHeight
-    if (!w || !hh) return
+    if (!w || !hh) {
+      this.canvas.width = this.canvas.height = 0
+      return
+    }
     this.vw = w
     this.vh = hh
     this.dpr = window.devicePixelRatio || 1

@@ -1,8 +1,8 @@
-import { EXT_KIND, SUPPORTED_EXTS, type DocKind, type SessionData } from '../../shared/types'
+import { EXT_KIND, SUPPORTED_EXTS, type BrowserState, type DocKind, type SessionData } from '../../shared/types'
 import type { Editor, EditorHost } from '../core/editor'
 import { baseName, debounce, extOf, h, uid } from '../core/dom'
 import { icon } from '../core/icons'
-import { bind, onLangChange, t } from '../core/i18n'
+import { getLang, pruneBindings, bind, onLangChange, t } from '../core/i18n'
 import { confirmDialog, contextMenu, modal, toast } from '../core/modal'
 import { getSettings, patchSettings, setRecentLocal } from '../core/state'
 import { tip } from '../core/tip'
@@ -33,10 +33,61 @@ export class App {
   private panes: [HTMLElement, HTMLElement]
   private workspace: HTMLElement
   private closing = false
+  private windowCount=1
+  private closed: {kind:DocKind; path:string|null; pinned:boolean; title:string; browser?:BrowserState}[]=[]
+  private orderTabs():void {
+    this.docs.sort((a,b)=>Number(b.pinned)-Number(a.pinned))
+    this.tabbar.render()
+    this.persistSoon()
+  }
+  private async reopen():Promise<void>{
+    const item=this.closed.pop()
+    if(!item){toast(getLang()==='ru'?'Нет закрытых вкладок':'No closed tabs');return}
+    if(item.path){
+      await this.openPath(item.path)
+      const doc=this.docs.find(d=>d.path && this.samePath(d.path,item.path!))
+      if(!doc)return
+      doc.pinned=item.pinned
+    }else{
+      const doc=await this.createDoc(item.kind,{title:item.title,pinned:item.pinned})
+      if(doc?.editor instanceof StartPage&&item.browser)await doc.editor.restore(item.browser)
+    }
+    this.orderTabs()
+  }
+  private async transfer(doc:Doc,target=0,insertX?:number):Promise<void>{
+    if(doc.busy||doc.moving||this.closing||!this.docs.includes(doc))return
+    if(doc.editor instanceof StartPage&&doc.editor.converting){
+      toast(getLang()==='ru'?'Дождитесь окончания конвертации':'Wait for the conversion to finish')
+      return
+    }
+    doc.moving=true
+    const last=this.docs.length===1
+    try{
+      doc.editor.prepareSave?.()
+      doc.root.inert=true
+      const revision=doc.revision
+      const bytes=doc.dirty ? await doc.editor.serialize() : null
+      const data=typeof bytes==='string'?new TextEncoder().encode(bytes):bytes
+      const browser=doc.editor instanceof StartPage?doc.editor.snapshot():undefined
+      const ok=await window.api.transfer({kind:doc.kind,browser,insertX,path:doc.path,title:doc.displayTitle,pinned:doc.pinned,dirty:doc.dirty,data},target)
+      if(!ok||revision!==doc.revision)throw Error()
+      doc.moving=false
+      await this.closeDoc(doc,true)
+      await this.persistNow()
+      if(last && target && !this.docs.some(d=>d.kind!=='start'))window.api.closeEmpty()
+    }catch{
+      toast(getLang()==='ru'?'Не удалось перенести вкладку. Проверьте, не открыт ли файл в другом окне.':'Transfer failed. Check if the file is already open.', 'error')
+    }finally{doc.moving=false;doc.root.inert=false}
+  }
 
   constructor(private root: HTMLElement) {
     this.tabbar = new TabBar({
       docs: () => this.docs,
+      detach:async(d,x,y)=>{
+        const target=await window.api.tabDestination(x,y)
+        if(this.docs.includes(d))await this.transfer(d,target.id,target.left)
+      },
+      reopen:()=>void this.reopen(),
       isShown: (d) => this.active[d.pane] === d,
       isFocused: (d) => this.active[this.focused] === d,
       activate: (d) => this.activate(d),
@@ -84,15 +135,38 @@ export class App {
 
   onSettingsChanged(keys: string[]): void {
     if (keys.includes('theme')) for (const d of this.docs) d.editor?.onThemeChange?.()
-    if (keys.includes('recent')) for (const d of this.docs) if (d.kind === 'start') (d.editor as StartPage).renderRecent()
+    if (keys.includes('recent')||keys.includes('starred')) for (const d of this.docs) if (d.kind === 'start') (d.editor as StartPage).renderRecent()
   }
 
   // ───────────── lifecycle ─────────────
   async start(): Promise<void> {
+    window.api.windowCount(count=>{this.windowCount=count})
+    window.api.syncSettings(p=>void patchSettings(p,false))
+    window.api.receive(async ({data,token})=>{
+      let ok=false
+      try{
+        const {path,kind,dirty,pinned,title}=data
+        if(path&&this.docs.some(d=>d.path&&this.samePath(d.path,path)))return
+        const bytes=data.data??(path?await window.api.readFile(path):null)
+        const before=data.insertX===undefined?null:this.tabbar.before(data.insertX)
+        const doc=await this.createDoc(kind,{path,title,pinned,data:bytes,fromRecovery:dirty,keepHome:this.docs.length>1,transferred:true})
+        if(doc&&before)this.moveTab(doc.id,before,false)
+        if(!doc)return
+        if(doc.editor instanceof StartPage&&data.browser)await doc.editor.restore(data.browser)
+        if(dirty){
+          doc.hasRecovery=false
+          await this.snapshot(doc)
+          if(!doc.hasRecovery){await this.closeDoc(doc,true);return}
+        }
+        await this.persistNow()
+        ok=true
+      }finally{window.api.received(token,ok)}
+    })
     await this.restoreSession()
     const initial = await window.api.initialFiles()
     if (initial.length) await this.openPaths(initial)
     if (!this.docs.length) await this.newStartTab()
+    window.api.ready()
     window.api.onOpenFiles((files) => void this.openPaths(files))
     window.api.onBeforeClose(() => void this.beforeClose())
   }
@@ -101,6 +175,7 @@ export class App {
     if (this.closing) return
     this.closing = true
     try {
+      for(const doc of this.docs)if(!doc.busy)doc.editor.prepareSave?.()
       await Promise.all(this.docs.filter((d) => d.dirty).map((d) => this.snapshot(d)))
       await this.persistNow()
     } finally {
@@ -116,20 +191,34 @@ export class App {
     this.split = !!session.split
     this.applySplitClass()
     for (const sd of session.docs) {
+      // The former image editor stored lossless PNG recovery data. Never overwrite the original.
+      if(String(sd.kind)==='image'){
+        if(sd.hasRecovery){
+          const bytes=await window.api.readRecovery(sd.id)
+          if(bytes){
+            const name=baseName(sd.title).replace(/\.[^.]+$/,'')+'-recovered.png'
+            const path=await window.api.saveDialog({defaultPath:name,filters:[{name:'PNG',extensions:['png']}]})
+            if(path)await window.api.createCopy(path,bytes).catch(()=>toast(t('toast.saveError',{name,err:path}),'error'))
+          }
+        }
+        continue
+      }
       try {
-        if (sd.kind === 'start') continue
+        if(sd.kind==='start' && !sd.pinned) continue
         let data: Uint8Array | null = null
         let fromRecovery = false
         if (sd.hasRecovery) {
           data = await window.api.readRecovery(sd.id)
           fromRecovery = !!data
         }
-        if (!data) {
-          if (!sd.path || !(await window.api.exists(sd.path))) continue
-          data = await window.api.readFile(sd.path)
+        if (!data && sd.kind!=='start') {
+          if(sd.path){
+            if (!(await window.api.exists(sd.path)))continue
+            data=await window.api.readFile(sd.path)
+          }else if(!sd.pinned||sd.dirty)continue
         }
         const doc = await this.createDoc(sd.kind, {
-          id: sd.id,
+          id: sd.id, pinned:sd.pinned,
           path: sd.path,
           title: sd.title,
           data,
@@ -162,9 +251,9 @@ export class App {
 
   private buildSession(): SessionData {
     const docs = this.docs
-      .filter((d) => d.kind !== 'start' && (d.path || d.dirty))
+      .filter((d) => d.kind==='start'?d.pinned:(d.path || d.dirty || d.pinned))
       .map((d) => ({
-        id: d.id,
+        id: d.id, pinned:d.pinned,
         kind: d.kind,
         path: d.path,
         title: d.displayTitle,
@@ -240,12 +329,16 @@ export class App {
       data?: Uint8Array | null
       fromRecovery?: boolean
       pane?: Pane
+      pinned?: boolean
+      keepHome?: boolean
+      transferred?: boolean
       silentActivate?: boolean
     } = {}
   ): Promise<Doc | null> {
     const pane = o.pane ?? this.focused
     const current = this.active[pane]
-    const replace = kind !== 'start' && current?.kind === 'start' && !o.silentActivate ? current : null
+    const replace = (kind !== 'start'||o.transferred) && current?.editor instanceof StartPage &&
+      current.editor.pristine && !current.pinned && !o.keepHome && !o.silentActivate ? current : null
     const doc = new Doc(o.id ?? uid('doc'), kind, o.path ?? null, o.title)
     if (kind === 'start') {
       doc.titleKey = 'tab.start'
@@ -253,6 +346,7 @@ export class App {
       doc.titleKey = o.titleKey
       doc.titleN = o.titleN
     }
+    doc.pinned=!!o.pinned
     doc.pane = replace ? replace.pane : pane
     if (pane === 1 && !this.split) {
       this.split = true
@@ -264,8 +358,8 @@ export class App {
         kind === 'start'
           ? new StartPage({
               createNew: (k) => void this.createNew(k as NewKind),
-              openDialog: (only) => void this.openDialog(only),
-              openPath: (p) => void this.openPath(p),
+
+              openPath: (p) => this.openPath(p,true),
               removeRecent: async (p) => {
                 setRecentLocal(await window.api.removeRecent(p))
               }
@@ -288,6 +382,7 @@ export class App {
     } else {
       this.docs.push(doc)
     }
+    if(doc.pinned)this.docs.sort((a,b)=>Number(b.pinned)-Number(a.pinned))
     if (!o.silentActivate) this.activate(doc)
     if (kind !== 'start') {
       try {
@@ -326,7 +421,7 @@ export class App {
     for (const p of paths) await this.openPath(p)
   }
 
-  async openPath(path: string): Promise<void> {
+  async openPath(path: string,keepHome=false): Promise<void> {
     const ext = extOf(path)
     const kind = EXT_KIND[ext]
     if (!kind || !SUPPORTED_EXTS.includes(ext)) {
@@ -347,7 +442,7 @@ export class App {
       this.onSettingsChanged(['recent'])
       return
     }
-    const doc = await this.createDoc(kind, { path, data })
+    const doc = await this.createDoc(kind, { path, data, keepHome })
     if (doc) {
       setRecentLocal(await window.api.addRecent(path))
       this.onSettingsChanged(['recent'])
@@ -392,7 +487,7 @@ export class App {
   }
 
   async save(doc: Doc | null = this.activeDoc(), saveAs = false): Promise<boolean> {
-    if (!doc || doc.kind === 'start' || doc.busy) return false
+    if (!doc || doc.kind === 'start' || doc.busy || doc.moving) return false
     const editor = doc.editor
     let path = doc.path
     doc.busy = true
@@ -459,10 +554,17 @@ export class App {
 
   async closeDoc(doc: Doc, force = false): Promise<void> {
     if (!this.docs.includes(doc)) return
+    if(!force && (doc.busy||doc.moving))return
+    if(!force)doc.editor.prepareSave?.()
     if (!force && doc.dirty) {
       const r = await this.askSave(doc)
       if (r === 'cancel') return
       if (r === 'save' && !(await this.save(doc))) return
+    }
+    if(!force && (doc.path || !doc.dirty)){
+      const browser=doc.editor instanceof StartPage?doc.editor.snapshot():undefined
+      this.closed.push({kind:doc.kind,path:doc.path,pinned:doc.pinned,title:doc.displayTitle,browser})
+      if(this.closed.length>30)this.closed.shift()
     }
     const siblings = this.docs.filter((d) => d.pane === doc.pane)
     const idx = siblings.indexOf(doc)
@@ -482,6 +584,7 @@ export class App {
       console.error(e)
     }
     doc.root.remove()
+    pruneBindings()
     if (deleteRecovery && doc.hasRecovery) void window.api.deleteRecovery(doc.id)
   }
 
@@ -567,8 +670,7 @@ export class App {
       if (after) to++
       this.docs.splice(to, 0, doc)
     }
-    this.tabbar.render()
-    this.persistSoon()
+    this.orderTabs()
   }
 
   // ───────────── split view ─────────────
@@ -620,7 +722,14 @@ export class App {
 
   // ───────────── menus ─────────────
   private tabMenu(doc: Doc, x: number, y: number): void {
+    const ru=getLang()==='ru'
     contextMenu(x, y, [
+      {label:doc.pinned?(ru?'Открепить':'Unpin'):(ru?'Закрепить':'Pin'),icon:'pin',action:()=>{doc.pinned=!doc.pinned;this.orderTabs()}},
+      {label:ru?'В отдельное окно':'Move to new window',icon:'columns',action:()=>void this.transfer(doc)},
+      ...(this.windowCount>1?[{label:ru?'Перенести в другое окно':'Move to other window',icon:'left' as const,action:()=>void this.transfer(doc,-1)}]:[]),
+      ...(doc.path?[{label:(getSettings().starred??[]).some(s=>this.samePath(s,doc.path!))?(ru?'Убрать из избранного':'Remove from Starred'):(ru?'В избранное':'Add to Starred'),icon:'star' as const,action:async()=>{await patchSettings({starred:await window.api.toggleStar(doc.path!)},false)}}]:[]),
+      {label:ru?'Вернуть вкладку · Ctrl+Shift+T':'Reopen tab · Ctrl+Shift+T',disabled:!this.closed.length,action:()=>void this.reopen()},
+      {separator:true},
       doc.kind !== 'start'
         ? { label: t('common.save'), icon: 'save', action: () => void this.save(doc), disabled: !doc.dirty && !!doc.path }
         : { separator: true },
@@ -653,7 +762,7 @@ export class App {
       {
         label: t('tab.closeOthers'),
         action: async () => {
-          for (const d of [...this.docs]) if (d !== doc) await this.closeDoc(d)
+          for (const d of [...this.docs]) if (d !== doc && !d.pinned) await this.closeDoc(d)
         },
         disabled: this.docs.length < 2
       }
@@ -709,6 +818,7 @@ export class App {
       e.preventDefault()
       fn()
     }
+    if(code==='KeyT'&&e.shiftKey)return handled(()=>void this.reopen())
     if (code === 'KeyT' && !e.shiftKey) return handled(() => void this.newStartTab())
     if (code === 'KeyW' && !e.shiftKey) return handled(() => doc && void this.closeDoc(doc))
     if (code === 'KeyO') return handled(() => void this.openDialog())

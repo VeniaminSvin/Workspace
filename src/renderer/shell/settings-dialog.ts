@@ -2,6 +2,7 @@ import { h } from '../core/dom'
 import { icon } from '../core/icons'
 import { bind, t } from '../core/i18n'
 import { getSettings, patchSettings } from '../core/state'
+import {updates} from './tools'
 import { modal } from '../core/modal'
 
 export async function openSettings(): Promise<void> {
@@ -108,6 +109,7 @@ export async function openSettings(): Promise<void> {
       h('div', { class: 'set-actions' }, register, remove),
       assocMsg
     ),
+    updates(info.version,!!info.portable),
     h(
       'div',
       { class: 'set-block about' },

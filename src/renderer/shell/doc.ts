@@ -17,6 +17,8 @@ export class Doc {
   recoveryTimer?: ReturnType<typeof setTimeout>
   actions?: FileActions
   revision = 0
+  pinned = false
+  moving = false
   busy = false
 
   constructor(

@@ -5,6 +5,12 @@ import pdf from '../../../resources/pdf.svg?raw'
 const fileIcons = { word, excel, pdf }
 
 const paths: Record<string, string> = {
+  star:'<path d="m12 2 3.06 6.2 6.84 1-4.95 4.82 1.17 6.81L12 17.6l-6.12 3.23 1.17-6.81L2.1 9.2l6.84-1Z"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  drive:'<path d="M3 13 6 5h12l3 8"/><rect x="3" y="13" width="18" height="6" rx="2"/><path d="M7 16h.1M11 16h.1"/>',
+  refresh:'<path d="M20 6v5h-5M4 18v-5h5M20 11a8 8 0 0 0-15-3m-1 5a8 8 0 0 0 15 3"/>',
+  convert:'<path d="M3 7h17m-4-4 4 4-4 4M21 17H4m4-4-4 4 4 4"/>',
+  pin:'<path d="M8 3h8l-1 7 4 4v1H5v-1l4-4zM12 15v6"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   minus: '<path d="M5 12h14"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',

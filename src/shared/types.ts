@@ -1,5 +1,31 @@
 export type DocKind = 'start' | 'word' | 'excel' | 'pdf' | 'text' | 'vector'
 
+export interface BrowserState {
+  location:string
+  search:string
+  chosen:{path:string;format:string}[]
+  converterOpen:boolean
+  visual:boolean
+  destination:string
+}
+
+export interface Transfer {
+  browser?:BrowserState
+  kind: DocKind
+  insertX?: number
+  path: string | null
+  title: string
+  dirty: boolean
+  pinned: boolean
+  data: Uint8Array | null
+}
+
+export interface Directory {
+  path: string
+  parent: string
+  entries: { name:string; path:string; folder:boolean }[]
+}
+
 export interface SavedSignature {
   id: string
   name: string
@@ -13,6 +39,7 @@ export interface Settings {
   theme: 'light' | 'dark' | 'system'
   hints: boolean
   recent: string[]
+  starred?: string[]
   signatures: SavedSignature[]
   bounds?: { x: number; y: number; width: number; height: number }
   maximized?: boolean
@@ -26,6 +53,7 @@ export interface SessionDoc {
   title: string
   dirty: boolean
   pane: 0 | 1
+  pinned?: boolean
   hasRecovery: boolean
 }
 
