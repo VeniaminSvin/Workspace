@@ -48,7 +48,25 @@ internal static class Associations
         }
     }
 
-    internal static string Apply(RegistryKey root, string exe, bool register)
+    private static readonly string[] Formats = { "pdf", "docx", "xlsx", "xls", "csv", "txt", "md", "svg" };
+
+    [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+    private static extern int AssocQueryString(uint flags, uint query, string ext, string verb, StringBuilder value, ref uint length);
+
+    private static void Status(string exe)
+    {
+        foreach (var ext in Formats)
+        {
+            var value = new StringBuilder(32768);
+            uint length = (uint)value.Capacity;
+            // ASSOCSTR_EXECUTABLE resolves the current user's effective open command.
+            if (AssocQueryString(0, 2, "." + ext, "open", value, ref length) == 0 &&
+                String.Equals(value.ToString(), exe, StringComparison.OrdinalIgnoreCase))
+                Console.WriteLine(ext);
+        }
+    }
+
+    internal static string Apply(RegistryKey root, string exe, bool register, string[] selected = null)
     {
         var id = AppId(exe);
         var branch = @"Software\" + id;
@@ -60,7 +78,7 @@ internal static class Associations
             new Entry(caps, "ApplicationDescription", "Word, Excel, PDF")
         };
         var classes = new List<string>();
-        foreach (var ext in new[] { "pdf", "docx", "xlsx", "xls", "csv", "txt", "md", "svg" })
+        foreach (var ext in selected ?? Formats)
         {
             var prog = id + "." + ext;
             var key = @"Software\Classes\" + prog;
@@ -122,12 +140,16 @@ internal static class Associations
 
     private static int Main(string[] args)
     {
-        if (args.Length != 1 || (args[0] != "register" && args[0] != "remove")) return 2;
+        if (args.Length == 0 || (args[0] != "register" && args[0] != "remove" && args[0] != "status")) return 2;
+        if (args.Length > 1 && args[0] != "register") return 2;
+        var selected = args.Length > 1 ? new List<string>(args).GetRange(1, args.Length - 1).ToArray() : Formats;
+        foreach (var ext in selected) if (Array.IndexOf(Formats, ext) < 0) return 2;
         try
         {
             var exe = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "Workspace.exe"));
+            if (args[0] == "status") { Status(exe); return 0; }
             if (args[0] == "register" && !File.Exists(exe)) throw new FileNotFoundException(exe);
-            var id = Apply(Registry.CurrentUser, exe, args[0] == "register");
+            var id = Apply(Registry.CurrentUser, exe, args[0] == "register", selected);
             SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
             Console.WriteLine(id);
             return 0;

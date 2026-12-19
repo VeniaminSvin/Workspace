@@ -194,13 +194,14 @@ function addRecent(path: string): void {
   saveSettingsSoon()
 }
 
-async function changeAssociations(action: 'register' | 'remove'): Promise<void> {
+async function changeAssociations(action: 'register' | 'remove' | 'status', formats:string[]=[]): Promise<string[]> {
   if (!app.isPackaged || process.platform !== 'win32') throw new Error('Windows build required')
   const helper = join(process.resourcesPath, 'WorkspaceAssociations.exe')
-  const { stdout } = await promisify(execFile)(helper, [action], { windowsHide: true })
+  const { stdout } = await promisify(execFile)(helper, [action,...formats], { windowsHide: true })
   if (action === 'register') {
     await shell.openExternal(`ms-settings:defaultapps?registeredAppUser=${encodeURIComponent(stdout.trim())}`)
   }
+  return stdout.trim().split(/\s+/).filter(ext=>SUPPORTED_EXTS.includes(ext))
 }
 
 function resetPrimary(){
@@ -230,8 +231,16 @@ function setupIpc(): void {
       return {path:'',parent:'',entries}
     }
     const items=await fs.readdir(path,{withFileTypes:true})
-    const entries=items.map(f=>({name:f.name,path:join(path,f.name),folder:f.isDirectory()}))
-    entries.sort((a,b)=>Number(b.folder)-Number(a.folder)||a.name.localeCompare(b.name,undefined,{numeric:true}))
+    const entries:Directory["entries"]=items.map(f=>({name:f.name,path:join(path,f.name),folder:f.isDirectory()}))
+    // Limit outstanding metadata reads, especially on network drives.
+    let index=0
+    await Promise.all(Array.from({length:Math.min(12,entries.length)},async()=>{
+      while(index<entries.length){
+        const entry=entries[index++]
+        try{entry.modified=(await fs.stat(entry.path)).mtimeMs}
+        catch{ /* Keep inaccessible entries visible with an unknown date. */ }
+      }
+    }))
     return {path,parent:dirname(path)===path?'':dirname(path),entries}
   })
   ipcMain.handle('folder',async e=>(await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender)!,{properties:['openDirectory','createDirectory']})).filePaths[0])
@@ -427,7 +436,11 @@ function setupIpc(): void {
   })
   ipcMain.handle('win:isMaximized', () => win?.isMaximized() ?? false)
 
-  ipcMain.handle('assoc:register', () => changeAssociations('register'))
+  ipcMain.handle('assoc:status', () => changeAssociations('status'))
+  ipcMain.handle('assoc:register', (_, formats:string[]) => {
+    if(!Array.isArray(formats)||!formats.length||!formats.every(ext=>SUPPORTED_EXTS.includes(ext)))throw Error('Unsupported file type')
+    return changeAssociations('register',[...new Set(formats)])
+  })
   ipcMain.handle('assoc:unregister', () => changeAssociations('remove'))
 
   const withHtmlWindow = async <T>(html: string, run: (w: BrowserWindow) => Promise<T>): Promise<T> => {

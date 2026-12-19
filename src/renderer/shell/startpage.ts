@@ -41,6 +41,8 @@ export class StartPage implements Editor{
   private ahead:string[]=[]
   private request=0
   private count=100
+  private sortBy:'name'|'modified'|'type'='name'
+  private descending=false
   private error=''
   private converterOpen=false
   private running=false
@@ -71,6 +73,13 @@ export class StartPage implements Editor{
   async serialize(){return ''}
   destroy(){this.disposed=true;this.request++;this.off?.()}
   init(){
+    try{
+      const [field,order]=(localStorage.getItem('folder-sort')??'').split(':')
+      if(field==='name'||field==='modified'||field==='type'){
+        this.sortBy=field
+        this.descending=order==='desc'
+      }
+    }catch{ /* Storage can be disabled. */ }
     this.root.append(this.nav,h('main',{class:'fm-main'},this.tools,this.head,this.list,this.results,this.footer))
     this.footer.append(this.status)
     this.search.oninput=()=>{this.count=100;this.rows();this.list.scrollTop=0}
@@ -253,7 +262,35 @@ export class StartPage implements Editor{
     const filter=key(this.search.value.trim())
     const entries=this.entries.filter(f=>key(f.name).includes(filter))
     const inFolder=this.location!==''&&this.location!=='recent'&&this.location!=='stars'
-    const column=h('div',{class:'fm-columns'},h('span',null,tr('Имя','Name')),h('span',null,inFolder?tr('Тип','Type'):tr('Расположение','Location')))
+    this.list.classList.toggle('folder-view',inFolder)
+    const header=(field:'name'|'modified'|'type',title:string)=>{
+      const active=this.sortBy===field
+      return h('button',{class:'fm-sort',dataset:{field},'aria-pressed':String(active),onclick:()=>{
+        this.descending=active?!this.descending:field==='modified'
+        this.sortBy=field
+        try{localStorage.setItem('folder-sort',field+':'+(this.descending?'desc':'asc'))}catch{}
+        this.list.scrollTop=0
+        this.rows()
+        this.list.querySelector<HTMLButtonElement>('[data-field="'+field+'"]')?.focus({preventScroll:true})
+      }},title,active?glyph(this.descending?'down':'up',14):null)
+    }
+    const column=h('div',{class:'fm-columns'},inFolder?
+      [header('name',tr('Имя','Name')),header('modified',tr('Дата изменения','Modified')),header('type',tr('Тип','Type'))]:
+      [h('span',null,tr('Имя','Name')),h('span',null,tr('Расположение','Location'))])
+    const locale=getLang()==='ru'?'ru-RU':'en-GB'
+    const date=new Intl.DateTimeFormat(locale,{dateStyle:'short',timeStyle:'short'})
+    if(inFolder){
+      const compare=new Intl.Collator(locale,{numeric:true,sensitivity:'base'}).compare
+      const sign=this.descending?-1:1
+      entries.sort((a,b)=>{
+        if(a.folder!==b.folder)return a.folder?-1:1
+        const names=compare(a.name,b.name)
+        if(this.sortBy==='name')return names*sign
+        if(this.sortBy==='type')return (!a.folder&&compare(extOf(a.name),extOf(b.name))*sign)||names
+        if(a.modified==null||b.modified==null)return Number(a.modified==null)-Number(b.modified==null)||names
+        return (a.modified-b.modified)*sign||names
+      })
+    }
     const rows=entries.slice(0,this.count).map(f=>{
       const ext=extOf(f.name)
       const kind=EXT_KIND[ext]
@@ -280,6 +317,7 @@ export class StartPage implements Editor{
       const button=h('button',{class:'fm-item',title,onclick:click,disabled:disabled||!kind&&!f.folder&&(this.running||checked)},
         h('span',{class:'fm-kind kind-'+label,html:icon(label,19)}),
         h('span',{class:'fm-filename'},f.name),
+        inFolder?h('span',{class:'fm-date'},f.modified==null?'—':date.format(f.modified)):null,
         h('span',{class:'fm-dir',title:dir},inFolder?type:dir))
       return h('div',{class:'fm-row'+(checked?' selected':'')},
         button,h('div',{class:'fm-actions'},

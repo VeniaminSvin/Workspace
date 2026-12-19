@@ -23,7 +23,7 @@ export interface Transfer {
 export interface Directory {
   path: string
   parent: string
-  entries: { name:string; path:string; folder:boolean }[]
+  entries: { name:string; path:string; folder:boolean; modified?:number }[]
 }
 
 export interface SavedSignature {

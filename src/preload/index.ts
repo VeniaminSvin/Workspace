@@ -51,7 +51,8 @@ const api = {
   appInfo: (): Promise<{ version: string; packaged: boolean; portable: boolean; platform: string }> => ipcRenderer.invoke('app:info'),
   initialFiles: (): Promise<string[]> => ipcRenderer.invoke('app:initial-files'),
   confirmClose: (): void => ipcRenderer.send('app:confirm-close'),
-  registerAssociations: (): Promise<void> => ipcRenderer.invoke('assoc:register'),
+  associationStatus: (): Promise<string[]> => ipcRenderer.invoke('assoc:status'),
+  registerAssociations: (formats:string[]): Promise<void> => ipcRenderer.invoke('assoc:register',formats),
   unregisterAssociations: (): Promise<void> => ipcRenderer.invoke('assoc:unregister'),
   printToPdf: (html: string, opts?: Record<string, unknown>): Promise<Uint8Array> =>
     ipcRenderer.invoke('print:pdf', html, opts ?? {}),
